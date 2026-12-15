@@ -1,0 +1,1859 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>협동화 제작기 | Collaborative Art Maker</title>
+  <!-- 웹앱(PWA) & 홈 화면 추가 메타 설정 -->
+  <meta name="theme-color" content="#fef3c7" />
+  <meta name="application-name" content="카피바라 협동화" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="카피바라 협동화" />
+  <!-- 기본 SVG 파비콘 (카피바라 분할 심볼) -->
+  <link id="svgFavicon" rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23fef3c7'/%3E%3Cellipse cx='16' cy='24' rx='5.5' ry='6.5' fill='%239a5b32' stroke='%234a2c18' stroke-width='2.5'/%3E%3Cellipse cx='48' cy='24' rx='5.5' ry='6.5' fill='%239a5b32' stroke='%234a2c18' stroke-width='2.5'/%3E%3Crect x='11' y='21' width='42' height='34' rx='16' fill='%23c88a55' stroke='%234a2c18' stroke-width='2.5'/%3E%3Ccircle cx='32' cy='14' r='7.5' fill='%23f97316' stroke='%234a2c18' stroke-width='2.2'/%3E%3Cpath d='M32 7 C34 3, 39 4, 38 7.5 C36 8.5, 33 8, 32 7 Z' fill='%2322c55e' stroke='%234a2c18' stroke-width='1.6'/%3E%3Cellipse cx='22' cy='35' rx='2.4' ry='2.8' fill='%233b2110'/%3E%3Cellipse cx='42' cy='35' rx='2.4' ry='2.8' fill='%233b2110'/%3E%3Cellipse cx='17' cy='40' rx='3.2' ry='2' fill='%23f4978e' opacity='0.75'/%3E%3Cellipse cx='47' cy='40' rx='3.2' ry='2' fill='%23f4978e' opacity='0.75'/%3E%3Cellipse cx='32' cy='40' rx='6.5' ry='4.5' fill='%239a5b32'/%3E%3Cpath d='M29 44 Q32 47 35 44' fill='none' stroke='%234a2c18' stroke-width='2' stroke-linecap='round'/%3E%3Cline x1='32' y1='2' x2='32' y2='62' stroke='%23ffffff' stroke-width='2.6' opacity='0.9'/%3E%3Cline x1='2' y1='32' x2='62' y2='32' stroke='%23ffffff' stroke-width='2.6' opacity='0.9'/%3E%3Cline x1='32' y1='2' x2='32' y2='62' stroke='%23d97706' stroke-width='1.6' stroke-dasharray='4 3'/%3E%3Cline x1='2' y1='32' x2='62' y2='32' stroke='%23d97706' stroke-width='1.6' stroke-dasharray='4 3'/%3E%3C/svg%3E" />
+  <link id="pngFavicon" rel="alternate icon" type="image/png" />
+  <link id="appleTouchIcon" rel="apple-touch-icon" sizes="180x180" />
+  <link id="appManifest" rel="manifest" />
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- jsPDF CDN -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <!-- Google Fonts: Noto Sans KR -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    body {
+      font-family: 'Noto Sans KR', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: #fdf8f2;
+      color: #292524;
+    }
+    /* 커스텀 스크롤바 */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #d6c7b8;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #b8a38f;
+    }
+    /* 캔버스 배경 격자 패턴 (따뜻한 카피바라 아틀리에 느낌) */
+    .atelier-bg {
+      background-color: #f6efe6;
+      background-image: radial-gradient(#dfd2c3 1.1px, transparent 1.1px);
+      background-size: 20px 20px;
+    }
+    /* 레인지 슬라이더 스타일 */
+    input[type="range"] {
+      accent-color: #d97706;
+    }
+    /* 카피바라 둥실둥실 애니메이션 */
+    @keyframes capyFloat {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-5px); }
+    }
+    .capy-float {
+      animation: capyFloat 2.8s ease-in-out infinite;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col overflow-x-hidden">
+
+  <!-- 상단 헤더 -->
+  <header class="bg-white border-b border-amber-200/70 sticky top-0 z-30 shadow-2xs">
+    <div class="max-w-full mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <!-- 카피바라 분할 아이콘 (카피바라 키우기 스타일 + 4분할 격자) -->
+        <div class="w-11 h-11 rounded-2xl bg-amber-100 border-2 border-amber-400 flex items-center justify-center shadow-sm shrink-0 overflow-hidden relative" title="카피바라 협동화 제작기">
+          <svg viewBox="0 0 64 64" class="w-full h-full" xmlns="http://www.w3.org/2000/svg">
+            <!-- 배경 -->
+            <rect width="64" height="64" fill="#fef3c7"/>
+            <!-- 카피바라 귀 -->
+            <ellipse cx="16" cy="24" rx="5.5" ry="6.5" fill="#9a5b32" stroke="#4a2c18" stroke-width="2.5"/>
+            <ellipse cx="48" cy="24" rx="5.5" ry="6.5" fill="#9a5b32" stroke="#4a2c18" stroke-width="2.5"/>
+            <!-- 카피바라 통통한 얼굴 -->
+            <rect x="11" y="21" width="42" height="34" rx="16" fill="#c88a55" stroke="#4a2c18" stroke-width="2.5"/>
+            <!-- 머리 위 귤(유자) -->
+            <circle cx="32" cy="14" r="7.5" fill="#f97316" stroke="#4a2c18" stroke-width="2.2"/>
+            <path d="M32 7 C34 3, 39 4, 38 7.5 C36 8.5, 33 8, 32 7 Z" fill="#22c55e" stroke="#4a2c18" stroke-width="1.6"/>
+            <!-- 카피바라 특유의 순한 눈 -->
+            <ellipse cx="22" cy="35" rx="2.4" ry="2.8" fill="#3b2110"/>
+            <ellipse cx="42" cy="35" rx="2.4" ry="2.8" fill="#3b2110"/>
+            <!-- 발그레 볼터치 -->
+            <ellipse cx="17" cy="40" rx="3.2" ry="2" fill="#f4978e" opacity="0.75"/>
+            <ellipse cx="47" cy="40" rx="3.2" ry="2" fill="#f4978e" opacity="0.75"/>
+            <!-- 코 & ω 입 -->
+            <ellipse cx="32" cy="40" rx="6.5" ry="4.5" fill="#9a5b32"/>
+            <path d="M29 44 Q32 47 35 44" fill="none" stroke="#4a2c18" stroke-width="2" stroke-linecap="round"/>
+            <!-- 협동화 분할선 (십자 점선 + 틈새 느낌) -->
+            <line x1="32" y1="2" x2="32" y2="62" stroke="#ffffff" stroke-width="2.6" opacity="0.9"/>
+            <line x1="2" y1="32" x2="62" y2="32" stroke="#ffffff" stroke-width="2.6" opacity="0.9"/>
+            <line x1="32" y1="2" x2="32" y2="62" stroke="#d97706" stroke-width="1.6" stroke-dasharray="4 3"/>
+            <line x1="2" y1="32" x2="62" y2="32" stroke="#d97706" stroke-width="1.6" stroke-dasharray="4 3"/>
+          </svg>
+        </div>
+        <div>
+          <h1 class="text-lg sm:text-xl font-bold text-stone-900 tracking-tight leading-tight flex items-center gap-1.5">
+            <span>카피바라 협동화 제작기</span>
+            <span class="hidden md:inline-block text-[11px] font-semibold px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 border border-amber-200">🍊 도안 & 분할</span>
+          </h1>
+          <p class="text-xs text-stone-500 hidden sm:block">사진을 색칠 도안으로 변환하고 PNG 또는 A4 분할 인쇄용 PDF로 만들어보세요</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2">
+        <button id="btnDownloadPng" disabled
+          class="inline-flex items-center gap-1.5 px-3 sm:px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold border border-amber-300 bg-amber-50 text-amber-900 hover:bg-amber-100 disabled:opacity-40 disabled:cursor-not-allowed transition shadow-2xs">
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+          </svg>
+          <span>도안 PNG</span>
+        </button>
+        <button id="btnGeneratePdf" disabled
+          class="inline-flex items-center gap-1.5 sm:gap-2 px-3.5 sm:px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-amber-600 text-white hover:bg-amber-700 shadow-sm disabled:opacity-40 disabled:cursor-not-allowed transition">
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+          </svg>
+          <span>협동화 PDF 생성</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- 메인 2단 레이아웃 -->
+  <div class="flex-1 flex flex-col lg:flex-row min-h-0">
+
+    <!-- 좌측 설정 사이드바 -->
+    <aside class="w-full lg:w-96 xl:w-[400px] bg-white border-b lg:border-b-0 lg:border-r border-amber-200/70 lg:h-[calc(100vh-4rem)] lg:overflow-y-auto shrink-0">
+      <div class="p-5 space-y-6">
+
+        <!-- 1. 이미지 업로드 섹션 -->
+        <section>
+          <div class="flex items-center justify-between mb-2.5">
+            <h2 class="text-sm font-bold text-stone-800 flex items-center gap-1.5">
+              <span class="w-5 h-5 rounded-full bg-amber-100 text-amber-800 text-xs flex items-center justify-center font-bold">1</span>
+              이미지 불러오기
+            </h2>
+            <button id="btnLoadSample" type="button"
+              class="text-xs font-semibold text-amber-800 hover:text-amber-900 bg-amber-100 hover:bg-amber-200 px-2.5 py-1 rounded-lg transition">
+              🍊 카피바라 샘플
+            </button>
+          </div>
+
+          <div id="dropZone"
+            class="border-2 border-dashed border-stone-300 hover:border-indigo-400 bg-stone-50/70 hover:bg-indigo-50/30 rounded-2xl p-5 text-center cursor-pointer transition group">
+            <input type="file" id="fileInput" accept="image/jpeg,image/png,image/webp" class="hidden" />
+            <div class="w-11 h-11 mx-auto mb-2.5 rounded-full bg-white shadow-sm border border-stone-200 flex items-center justify-center text-stone-500 group-hover:text-indigo-600 transition">
+              <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
+              </svg>
+            </div>
+            <p class="text-sm font-medium text-stone-700">클릭하거나 이미지를 드래그하세요</p>
+            <p class="text-xs text-stone-400 mt-1">JPG, PNG, WEBP 지원</p>
+            <p id="fileNameDisplay" class="text-xs font-medium text-indigo-600 mt-2 truncate hidden"></p>
+          </div>
+        </section>
+
+        <hr class="border-stone-100" />
+
+        <!-- 2. 색칠 도안 변환 설정 -->
+        <section>
+          <h2 class="text-sm font-bold text-stone-800 flex items-center gap-1.5 mb-3">
+            <span class="w-5 h-5 rounded-full bg-indigo-100 text-indigo-700 text-xs flex items-center justify-center font-bold">2</span>
+            색칠 도안(선화) 변환
+          </h2>
+
+          <!-- 변환 모드 선택 -->
+          <div class="grid grid-cols-2 gap-2 mb-4" id="modeButtons">
+            <button type="button" data-mode="sketch"
+              class="mode-btn px-3 py-2.5 rounded-xl border text-left transition bg-indigo-50 border-indigo-500 text-indigo-900">
+              <div class="text-xs font-bold">선화 변환</div>
+              <div class="text-[11px] opacity-75">사진/그림 추천</div>
+            </button>
+            <button type="button" data-mode="sobel"
+              class="mode-btn px-3 py-2.5 rounded-xl border text-left transition bg-white border-stone-200 text-stone-700 hover:bg-stone-50">
+              <div class="text-xs font-bold">윤곽선 강조</div>
+              <div class="text-[11px] opacity-75">만화/일러스트</div>
+            </button>
+            <button type="button" data-mode="bw"
+              class="mode-btn px-3 py-2.5 rounded-xl border text-left transition bg-white border-stone-200 text-stone-700 hover:bg-stone-50">
+              <div class="text-xs font-bold">고대비 흑백</div>
+              <div class="text-[11px] opacity-75">명암/이진화</div>
+            </button>
+            <button type="button" data-mode="original"
+              class="mode-btn px-3 py-2.5 rounded-xl border text-left transition bg-white border-stone-200 text-stone-700 hover:bg-stone-50">
+              <div class="text-xs font-bold">원본 컬러</div>
+              <div class="text-[11px] opacity-75">색상 그대로</div>
+            </button>
+          </div>
+
+          <!-- 세부 조절 슬라이더 -->
+          <div id="sliderControls" class="space-y-3.5 bg-stone-50 p-3.5 rounded-2xl border border-stone-200/70">
+            <div>
+              <div class="flex justify-between text-xs mb-1">
+                <label for="sliderIntensity" class="font-medium text-stone-700">선 진하기 / 감도</label>
+                <span id="valIntensity" class="font-semibold text-indigo-600">5</span>
+              </div>
+              <input id="sliderIntensity" type="range" min="1" max="12" value="5" class="w-full h-1.5 bg-stone-200 rounded-lg cursor-pointer" />
+            </div>
+
+            <div>
+              <div class="flex justify-between text-xs mb-1">
+                <label for="sliderWhite" class="font-medium text-stone-700">배경 깨끗하게 (흰색 보정)</label>
+                <span id="valWhite" class="font-semibold text-indigo-600">225</span>
+              </div>
+              <input id="sliderWhite" type="range" min="140" max="255" value="225" class="w-full h-1.5 bg-stone-200 rounded-lg cursor-pointer" />
+              <p class="text-[11px] text-stone-400 mt-0.5">낮출수록 회색 배경이 깔끔한 흰색으로 지워집니다</p>
+            </div>
+
+            <div>
+              <div class="flex justify-between text-xs mb-1">
+                <label for="sliderContrast" class="font-medium text-stone-700">대비 (선명도)</label>
+                <span id="valContrast" class="font-semibold text-indigo-600">20</span>
+              </div>
+              <input id="sliderContrast" type="range" min="-40" max="80" value="20" class="w-full h-1.5 bg-stone-200 rounded-lg cursor-pointer" />
+            </div>
+          </div>
+        </section>
+
+        <hr class="border-stone-100" />
+
+        <!-- 3. 협동화 분할 설정 -->
+        <section>
+          <div class="flex items-center justify-between mb-3">
+            <h2 class="text-sm font-bold text-stone-800 flex items-center gap-1.5">
+              <span class="w-5 h-5 rounded-full bg-indigo-100 text-indigo-700 text-xs flex items-center justify-center font-bold">3</span>
+              분할 및 용지 설정
+            </h2>
+            <span id="totalSheetsBadge" class="text-xs font-bold px-2.5 py-1 rounded-full bg-amber-100 text-amber-800">
+              총 16장
+            </span>
+          </div>
+
+          <!-- 가로 / 세로 매수 조절 -->
+          <div class="grid grid-cols-2 gap-3 mb-3">
+            <div class="bg-stone-50 p-3 rounded-xl border border-stone-200/70">
+              <label class="block text-xs font-medium text-stone-500 mb-1.5">가로 매수 (열)</label>
+              <div class="flex items-center justify-between">
+                <button type="button" id="btnColsMinus" class="w-8 h-8 rounded-lg bg-white border border-stone-200 text-stone-700 hover:bg-stone-100 font-bold transition">-</button>
+                <input type="number" id="inputCols" min="1" max="10" value="4" class="w-12 text-center font-bold text-stone-800 bg-transparent focus:outline-none" />
+                <button type="button" id="btnColsPlus" class="w-8 h-8 rounded-lg bg-white border border-stone-200 text-stone-700 hover:bg-stone-100 font-bold transition">+</button>
+              </div>
+            </div>
+            <div class="bg-stone-50 p-3 rounded-xl border border-stone-200/70">
+              <label class="block text-xs font-medium text-stone-500 mb-1.5">세로 매수 (행)</label>
+              <div class="flex items-center justify-between">
+                <button type="button" id="btnRowsMinus" class="w-8 h-8 rounded-lg bg-white border border-stone-200 text-stone-700 hover:bg-stone-100 font-bold transition">-</button>
+                <input type="number" id="inputRows" min="1" max="10" value="4" class="w-12 text-center font-bold text-stone-800 bg-transparent focus:outline-none" />
+                <button type="button" id="btnRowsPlus" class="w-8 h-8 rounded-lg bg-white border border-stone-200 text-stone-700 hover:bg-stone-100 font-bold transition">+</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- 프리셋 버튼 -->
+          <div class="flex flex-wrap gap-1.5 mb-4">
+            <button type="button" class="preset-btn px-2.5 py-1 text-xs rounded-lg border border-stone-200 bg-white hover:bg-indigo-50 hover:border-indigo-300 text-stone-600 font-medium transition" data-cols="2" data-rows="2">2×2 (4장)</button>
+            <button type="button" class="preset-btn px-2.5 py-1 text-xs rounded-lg border border-stone-200 bg-white hover:bg-indigo-50 hover:border-indigo-300 text-stone-600 font-medium transition" data-cols="3" data-rows="3">3×3 (9장)</button>
+            <button type="button" class="preset-btn px-2.5 py-1 text-xs rounded-lg border border-stone-200 bg-white hover:bg-indigo-50 hover:border-indigo-300 text-stone-600 font-medium transition" data-cols="4" data-rows="4">4×4 (16장)</button>
+            <button type="button" class="preset-btn px-2.5 py-1 text-xs rounded-lg border border-stone-200 bg-white hover:bg-indigo-50 hover:border-indigo-300 text-stone-600 font-medium transition" data-cols="5" data-rows="4">5×4 (20장)</button>
+            <button type="button" class="preset-btn px-2.5 py-1 text-xs rounded-lg border border-stone-200 bg-white hover:bg-indigo-50 hover:border-indigo-300 text-stone-600 font-medium transition" data-cols="6" data-rows="4">6×4 (24장)</button>
+            <button type="button" class="preset-btn px-2.5 py-1 text-xs rounded-lg border border-stone-200 bg-white hover:bg-indigo-50 hover:border-indigo-300 text-stone-600 font-medium transition" data-cols="5" data-rows="5">5×5 (25장)</button>
+          </div>
+
+          <!-- A4 용지 방향 -->
+          <div class="mb-3">
+            <label class="block text-xs font-medium text-stone-600 mb-1.5">A4 용지 방향</label>
+            <div class="grid grid-cols-2 gap-2">
+              <button type="button" id="btnPortrait" class="orient-btn flex items-center justify-center gap-2 py-2 rounded-xl border text-xs font-semibold bg-indigo-50 border-indigo-500 text-indigo-800 transition">
+                <span class="w-3 h-4 border-2 border-current rounded-[2px]"></span>
+                세로 (Portrait)
+              </button>
+              <button type="button" id="btnLandscape" class="orient-btn flex items-center justify-center gap-2 py-2 rounded-xl border text-xs font-semibold bg-white border-stone-200 text-stone-600 hover:bg-stone-50 transition">
+                <span class="w-4 h-3 border-2 border-current rounded-[2px]"></span>
+                가로 (Landscape)
+              </button>
+            </div>
+          </div>
+
+          <!-- 이미지 맞춤 방식 -->
+          <div class="mb-4">
+            <label class="block text-xs font-medium text-stone-600 mb-1.5">이미지 맞춤 방식</label>
+            <div class="grid grid-cols-2 gap-2">
+              <button type="button" id="btnFitCover" class="fit-btn py-2 px-2 rounded-xl border text-xs font-semibold bg-indigo-50 border-indigo-500 text-indigo-800 transition">
+                여백 없이 꽉 채우기
+              </button>
+              <button type="button" id="btnFitContain" class="fit-btn py-2 px-2 rounded-xl border text-xs font-semibold bg-white border-stone-200 text-stone-600 hover:bg-stone-50 transition">
+                이미지 전체 포함
+              </button>
+            </div>
+          </div>
+
+          <!-- 인쇄 옵션 체크박스 -->
+          <div class="space-y-2.5 bg-stone-50 p-3.5 rounded-2xl border border-stone-200/70">
+            <label class="flex items-start gap-2.5 cursor-pointer">
+              <input type="checkbox" id="chkGuide" checked class="mt-0.5 w-4 h-4 rounded text-indigo-600 focus:ring-indigo-500" />
+              <span class="text-xs text-stone-700 leading-snug">첫 페이지에 <strong>전체 조립 안내도</strong>(번호 배치도) 포함</span>
+            </label>
+            <label class="flex items-start gap-2.5 cursor-pointer">
+              <input type="checkbox" id="chkLabels" checked class="mt-0.5 w-4 h-4 rounded text-indigo-600 focus:ring-indigo-500" />
+              <span class="text-xs text-stone-700 leading-snug">각 조각 여백에 <strong>위치 번호 표시</strong> (예: 1행 2열 · #2)</span>
+            </label>
+            <label class="flex items-start gap-2.5 cursor-pointer">
+              <input type="checkbox" id="chkCutLines" checked class="mt-0.5 w-4 h-4 rounded text-indigo-600 focus:ring-indigo-500" />
+              <span class="text-xs text-stone-700 leading-snug"><strong>자르기 테두리선(점선)</strong> 표시</span>
+            </label>
+            <label class="flex items-start gap-2.5 cursor-pointer">
+              <input type="checkbox" id="chkOverlap" class="mt-0.5 w-4 h-4 rounded text-indigo-600 focus:ring-indigo-500" />
+              <span class="text-xs text-stone-700 leading-snug">조각 사이 <strong>겹침 여백(풀칠용 5mm)</strong> 추가</span>
+            </label>
+          </div>
+
+          <!-- 카피바라 미니 꿀팁 카드 -->
+          <div class="mt-4 bg-amber-50/90 border border-amber-200 rounded-2xl p-3 flex items-center gap-3">
+            <svg viewBox="0 0 64 64" class="w-12 h-12 shrink-0" xmlns="http://www.w3.org/2000/svg">
+              <ellipse cx="18" cy="26" rx="5" ry="6" fill="#9a5b32" stroke="#4a2c18" stroke-width="2.5"/>
+              <ellipse cx="46" cy="26" rx="5" ry="6" fill="#9a5b32" stroke="#4a2c18" stroke-width="2.5"/>
+              <rect x="12" y="23" width="40" height="32" rx="15" fill="#c88a55" stroke="#4a2c18" stroke-width="2.5"/>
+              <circle cx="32" cy="16" r="7" fill="#f97316" stroke="#4a2c18" stroke-width="2.2"/>
+              <path d="M32 9 C35 6, 39 7, 37 10" fill="#22c55e" stroke="#4a2c18" stroke-width="1.6"/>
+              <path d="M20 36 L25 36" stroke="#3b2110" stroke-width="2.5" stroke-linecap="round"/>
+              <path d="M39 36 L44 36" stroke="#3b2110" stroke-width="2.5" stroke-linecap="round"/>
+              <ellipse cx="18" cy="41" rx="3" ry="1.8" fill="#f4978e" opacity="0.8"/>
+              <ellipse cx="46" cy="41" rx="3" ry="1.8" fill="#f4978e" opacity="0.8"/>
+              <ellipse cx="32" cy="41" rx="6" ry="4" fill="#9a5b32"/>
+              <path d="M29 45 Q32 48 35 45" fill="none" stroke="#4a2c18" stroke-width="2" stroke-linecap="round"/>
+            </svg>
+            <p class="text-[11px] text-amber-900 leading-relaxed">
+              <strong>카피바라 팁:</strong> 미리보기에서 원하는 조각을 클릭하면 해당 조각만 <strong>PNG로 따로 저장</strong>할 수 있어요!
+            </p>
+          </div>
+        </section>
+
+      </div>
+    </aside>
+
+    <!-- 우측 실시간 미리보기 영역 -->
+    <main class="flex-1 atelier-bg flex flex-col min-h-[500px] lg:h-[calc(100vh-4rem)] relative">
+
+      <!-- 미리보기 상단 툴바 -->
+      <div class="bg-white/90 backdrop-blur-sm border-b border-stone-200 px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 z-10">
+        <div class="flex items-center gap-2">
+          <span class="text-xs font-semibold text-stone-500">실시간 미리보기</span>
+          <span id="previewDimInfo" class="text-xs text-stone-400 hidden sm:inline">· 각 칸을 클릭하면 A4 인쇄 미리보기를 볼 수 있습니다</span>
+        </div>
+
+        <div class="flex items-center gap-2">
+          <button type="button" id="btnToggleOriginal" disabled
+            class="px-3 py-1.5 rounded-lg text-xs font-medium border border-stone-200 bg-white text-stone-700 hover:bg-stone-50 disabled:opacity-40 transition">
+            원본 비교
+          </button>
+          <button type="button" id="btnToggleGrid" disabled
+            class="px-3 py-1.5 rounded-lg text-xs font-medium border border-indigo-200 bg-indigo-50 text-indigo-700 hover:bg-indigo-100 disabled:opacity-40 transition">
+            분할선 ON
+          </button>
+        </div>
+      </div>
+
+      <!-- 캔버스 컨테이너 -->
+      <div id="previewContainer" class="flex-1 flex items-center justify-center p-4 sm:p-8 overflow-auto relative">
+
+        <!-- 이미지 없을 때 빈 상태 안내 (카피바라 키우기 스타일 마스코트) -->
+        <div id="emptyState" class="text-center max-w-md mx-auto bg-white/95 backdrop-blur p-8 rounded-3xl shadow-md border border-amber-200/80">
+          <div class="w-28 h-28 mx-auto mb-3 capy-float">
+            <svg viewBox="0 0 120 120" class="w-full h-full drop-shadow-sm" xmlns="http://www.w3.org/2000/svg">
+              <!-- 풀밭 그림자 -->
+              <ellipse cx="60" cy="108" rx="42" ry="7" fill="#e7d7c5"/>
+              <!-- 몸통 (통통한 카피바라 키우기 스타일) -->
+              <rect x="26" y="54" width="68" height="52" rx="26" fill="#c88a55" stroke="#4a2c18" stroke-width="3.5"/>
+              <!-- 빨간 모험가 스카프 -->
+              <path d="M32 68 Q60 79 88 68 L85 78 Q60 88 35 78 Z" fill="#ef4444" stroke="#4a2c18" stroke-width="3"/>
+              <path d="M72 74 L84 89 L75 93 L66 78 Z" fill="#dc2626" stroke="#4a2c18" stroke-width="2.5"/>
+              <!-- 발 -->
+              <ellipse cx="42" cy="104" rx="9" ry="5" fill="#9a5b32" stroke="#4a2c18" stroke-width="3"/>
+              <ellipse cx="78" cy="104" rx="9" ry="5" fill="#9a5b32" stroke="#4a2c18" stroke-width="3"/>
+              <!-- 귀 -->
+              <ellipse cx="33" cy="37" rx="8" ry="10" fill="#9a5b32" stroke="#4a2c18" stroke-width="3.2"/>
+              <ellipse cx="87" cy="37" rx="8" ry="10" fill="#9a5b32" stroke="#4a2c18" stroke-width="3.2"/>
+              <!-- 머리 -->
+              <rect x="26" y="30" width="68" height="46" rx="22" fill="#d39660" stroke="#4a2c18" stroke-width="3.5"/>
+              <!-- 머리 위 귤(유자) -->
+              <circle cx="60" cy="21" r="11" fill="#f97316" stroke="#4a2c18" stroke-width="3"/>
+              <ellipse cx="56" cy="18" rx="3" ry="1.8" fill="#fed7aa" transform="rotate(-25 56 18)"/>
+              <path d="M60 10 C64 4, 72 6, 70 11 C67 13, 62 12, 60 10 Z" fill="#22c55e" stroke="#4a2c18" stroke-width="2.2"/>
+              <!-- 순둥순둥 눈 -->
+              <ellipse cx="44" cy="49" rx="3.5" ry="4" fill="#3b2110"/>
+              <circle cx="43" cy="47.5" r="1.2" fill="#ffffff"/>
+              <ellipse cx="76" cy="49" rx="3.5" ry="4" fill="#3b2110"/>
+              <circle cx="75" cy="47.5" r="1.2" fill="#ffffff"/>
+              <!-- 볼터치 -->
+              <ellipse cx="36" cy="56" rx="5" ry="3" fill="#f4978e" opacity="0.8"/>
+              <ellipse cx="84" cy="56" rx="5" ry="3" fill="#f4978e" opacity="0.8"/>
+              <!-- 주둥이 & 입 -->
+              <ellipse cx="60" cy="57" rx="11" ry="7.5" fill="#a8673a" stroke="#4a2c18" stroke-width="2.2"/>
+              <path d="M55 62 Q60 66 65 62" fill="none" stroke="#4a2c18" stroke-width="2.4" stroke-linecap="round"/>
+              <!-- 작은 팔 + 붓 -->
+              <ellipse cx="28" cy="84" rx="7" ry="10" fill="#c88a55" stroke="#4a2c18" stroke-width="3" transform="rotate(20 28 84)"/>
+              <ellipse cx="92" cy="84" rx="7" ry="10" fill="#c88a55" stroke="#4a2c18" stroke-width="3" transform="rotate(-20 92 84)"/>
+            </svg>
+          </div>
+          <h3 class="text-lg font-bold text-stone-800 mb-1.5">카피바라와 협동화 도안을 만들어요!</h3>
+          <p class="text-sm text-stone-500 mb-5 leading-relaxed">
+            사진이나 그림을 올리면 색칠 도안으로 바꿔드려요.<br />
+            귀여운 카피바라 샘플 그림으로 바로 시작해볼 수도 있어요.
+          </p>
+          <div class="flex flex-col sm:flex-row items-center justify-center gap-2.5">
+            <button type="button" id="btnEmptyUpload" class="w-full sm:w-auto px-5 py-2.5 rounded-xl bg-amber-600 text-white text-sm font-semibold hover:bg-amber-700 transition shadow-sm">
+              이미지 선택하기
+            </button>
+            <button type="button" id="btnEmptySample" class="w-full sm:w-auto px-5 py-2.5 rounded-xl bg-amber-50 border border-amber-300 text-amber-900 text-sm font-semibold hover:bg-amber-100 transition">
+              🍊 카피바라 샘플로 시작
+            </button>
+          </div>
+        </div>
+
+        <!-- 실제 미리보기 캔버스 래퍼 -->
+        <div id="canvasWrapper" class="hidden relative shadow-xl rounded-lg overflow-hidden bg-white ring-1 ring-stone-300/80">
+          <canvas id="previewCanvas" class="block cursor-pointer max-w-full max-h-[75vh] object-contain"></canvas>
+        </div>
+
+        <!-- 우측 하단 빼꼼 카피바라 장식 -->
+        <div class="hidden sm:flex items-end gap-1.5 fixed bottom-4 left-4 lg:left-[416px] pointer-events-none opacity-85 z-10 select-none">
+          <svg viewBox="0 0 64 46" class="w-14 h-10 drop-shadow-xs" xmlns="http://www.w3.org/2000/svg">
+            <ellipse cx="16" cy="24" rx="5" ry="6" fill="#9a5b32" stroke="#4a2c18" stroke-width="2.2"/>
+            <ellipse cx="48" cy="24" rx="5" ry="6" fill="#9a5b32" stroke="#4a2c18" stroke-width="2.2"/>
+            <path d="M12 46 L12 30 Q12 18 32 18 Q52 18 52 30 L52 46 Z" fill="#d39660" stroke="#4a2c18" stroke-width="2.5"/>
+            <circle cx="32" cy="12" r="6.5" fill="#f97316" stroke="#4a2c18" stroke-width="2"/>
+            <path d="M32 6 C35 3, 38 4, 37 7" fill="#22c55e" stroke="#4a2c18" stroke-width="1.5"/>
+            <circle cx="22" cy="32" r="2.2" fill="#3b2110"/>
+            <circle cx="42" cy="32" r="2.2" fill="#3b2110"/>
+            <ellipse cx="32" cy="37" rx="5.5" ry="3.5" fill="#9a5b32"/>
+          </svg>
+        </div>
+
+      </div>
+    </main>
+  </div>
+
+  <!-- 조각 A4 확대 미리보기 모달 -->
+  <div id="tileModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-stone-900/60 backdrop-blur-xs p-4">
+    <div class="bg-white rounded-3xl shadow-2xl max-w-2xl w-full overflow-hidden flex flex-col max-h-[90vh]">
+      <div class="px-5 py-4 border-b border-stone-200 flex items-center justify-between">
+        <div>
+          <h3 id="tileModalTitle" class="text-base font-bold text-stone-900">A4 인쇄 미리보기</h3>
+          <p id="tileModalSub" class="text-xs text-stone-500">실제 PDF로 출력될 A4 용지 모습입니다</p>
+        </div>
+        <button type="button" id="btnCloseTileModal" class="p-2 rounded-xl text-stone-400 hover:text-stone-700 hover:bg-stone-100 transition">
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+      <div class="p-6 bg-stone-100 flex-1 overflow-auto flex items-center justify-center">
+        <canvas id="tilePreviewCanvas" class="bg-white shadow-lg max-h-[65vh] w-auto rounded-sm"></canvas>
+      </div>
+      <div class="px-5 py-3.5 border-t border-stone-200 bg-white flex flex-wrap justify-between items-center gap-2">
+        <div class="flex gap-2">
+          <button type="button" id="btnPrevTile" class="px-3 py-1.5 rounded-lg border border-stone-200 text-xs font-medium text-stone-700 hover:bg-stone-50">이전 조각</button>
+          <button type="button" id="btnNextTile" class="px-3 py-1.5 rounded-lg border border-stone-200 text-xs font-medium text-stone-700 hover:bg-stone-50">다음 조각</button>
+        </div>
+        <div class="flex items-center gap-2">
+          <button type="button" id="btnDownloadTilePng" class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-amber-600 text-white text-xs font-semibold hover:bg-amber-700 transition shadow-xs">
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+            </svg>
+            이 조각 PNG 저장
+          </button>
+          <button type="button" id="btnCloseTileModalBottom" class="px-4 py-1.5 rounded-xl bg-stone-800 text-white text-xs font-semibold hover:bg-stone-900">닫기</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- PDF 생성 진행률 모달 -->
+  <div id="progressModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-stone-900/60 backdrop-blur-xs p-4">
+    <div class="bg-white rounded-3xl shadow-2xl max-w-sm w-full p-6 text-center border border-amber-200">
+      <div class="w-16 h-16 mx-auto mb-3 capy-float">
+        <svg viewBox="0 0 64 64" class="w-full h-full" xmlns="http://www.w3.org/2000/svg">
+          <ellipse cx="16" cy="24" rx="5.5" ry="6.5" fill="#9a5b32" stroke="#4a2c18" stroke-width="2.5"/>
+          <ellipse cx="48" cy="24" rx="5.5" ry="6.5" fill="#9a5b32" stroke="#4a2c18" stroke-width="2.5"/>
+          <rect x="11" y="21" width="42" height="34" rx="16" fill="#d39660" stroke="#4a2c18" stroke-width="2.5"/>
+          <circle cx="32" cy="14" r="7.5" fill="#f97316" stroke="#4a2c18" stroke-width="2.2"/>
+          <path d="M32 7 C34 3, 39 4, 38 7.5 C36 8.5, 33 8, 32 7 Z" fill="#22c55e" stroke="#4a2c18" stroke-width="1.6"/>
+          <ellipse cx="22" cy="35" rx="2.4" ry="2.8" fill="#3b2110"/>
+          <ellipse cx="42" cy="35" rx="2.4" ry="2.8" fill="#3b2110"/>
+          <ellipse cx="17" cy="40" rx="3.2" ry="2" fill="#f4978e" opacity="0.8"/>
+          <ellipse cx="47" cy="40" rx="3.2" ry="2" fill="#f4978e" opacity="0.8"/>
+          <ellipse cx="32" cy="40" rx="6.5" ry="4.5" fill="#9a5b32"/>
+          <path d="M29 44 Q32 47 35 44" fill="none" stroke="#4a2c18" stroke-width="2" stroke-linecap="round"/>
+        </svg>
+      </div>
+      <h3 class="text-base font-bold text-stone-900 mb-1">카피바라가 협동화 제작 중...</h3>
+      <p id="progressText" class="text-xs text-stone-500 mb-4">도안을 고해상도로 변환하고 있습니다.</p>
+      <div class="w-full bg-amber-100 rounded-full h-2.5 overflow-hidden">
+        <div id="progressBar" class="bg-amber-600 h-2.5 rounded-full transition-all duration-200" style="width: 0%"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 토스트 알림 -->
+  <div id="toast" class="fixed bottom-5 right-5 z-50 hidden bg-stone-900 text-white text-sm px-4 py-3 rounded-xl shadow-lg flex items-center gap-2 transition-all">
+    <span id="toastMessage"></span>
+  </div>
+
+  <script>
+    /**
+     * 협동화 제작기 (Collaborative Art Maker)
+     * - HTML5 Canvas 픽셀 처리 기반 선화 변환 (Color Dodge / Sobel / B&W)
+     * - A4 비율 기반 분할 및 조립 안내도 생성
+     * - jsPDF를 이용한 고해상도 한글 깨짐 없는 PDF 출력
+     */
+    (function () {
+      // ==========================================
+      // 1. 애플리케이션 상태 (State)
+      // ==========================================
+      const state = {
+        sourceImage: null,       // 원본 HTMLImageElement 또는 HTMLCanvasElement
+        sourceName: '협동화',
+        processedCanvas: null,   // 변환된 도안 캔버스 (미리보기용)
+        mode: 'sketch',          // 'sketch' | 'sobel' | 'bw' | 'original'
+        intensity: 5,            // 1 ~ 12
+        whiteThreshold: 225,     // 140 ~ 255
+        contrast: 20,            // -40 ~ 80
+        cols: 4,                 // 가로 매수 (1 ~ 10)
+        rows: 4,                 // 세로 매수 (1 ~ 10)
+        orientation: 'portrait', // 'portrait' | 'landscape'
+        fitMode: 'cover',        // 'cover' | 'contain'
+        includeGuide: true,
+        showLabels: true,
+        showCutLines: true,
+        overlap: false,          // 풀칠용 5mm 겹침 여백
+        showOriginal: false,     // 원본 비교 토글
+        showGridOverlay: true,   // 분할선 ON/OFF
+        currentModalTileIndex: 0
+      };
+
+      // A4 규격 상수 (mm)
+      const A4_SHORT = 210;
+      const A4_LONG = 297;
+      const MARGIN_X = 12;
+      const MARGIN_TOP = 16;
+      const MARGIN_BOTTOM = 14;
+      const OVERLAP_MM = 5;
+
+      // ==========================================
+      // 2. DOM 요소 참조
+      // ==========================================
+      const el = {
+        dropZone: document.getElementById('dropZone'),
+        fileInput: document.getElementById('fileInput'),
+        fileNameDisplay: document.getElementById('fileNameDisplay'),
+        btnLoadSample: document.getElementById('btnLoadSample'),
+        btnEmptyUpload: document.getElementById('btnEmptyUpload'),
+        btnEmptySample: document.getElementById('btnEmptySample'),
+        modeButtons: document.querySelectorAll('.mode-btn'),
+        sliderControls: document.getElementById('sliderControls'),
+        sliderIntensity: document.getElementById('sliderIntensity'),
+        sliderWhite: document.getElementById('sliderWhite'),
+        sliderContrast: document.getElementById('sliderContrast'),
+        valIntensity: document.getElementById('valIntensity'),
+        valWhite: document.getElementById('valWhite'),
+        valContrast: document.getElementById('valContrast'),
+        inputCols: document.getElementById('inputCols'),
+        inputRows: document.getElementById('inputRows'),
+        btnColsMinus: document.getElementById('btnColsMinus'),
+        btnColsPlus: document.getElementById('btnColsPlus'),
+        btnRowsMinus: document.getElementById('btnRowsMinus'),
+        btnRowsPlus: document.getElementById('btnRowsPlus'),
+        totalSheetsBadge: document.getElementById('totalSheetsBadge'),
+        presetBtns: document.querySelectorAll('.preset-btn'),
+        btnPortrait: document.getElementById('btnPortrait'),
+        btnLandscape: document.getElementById('btnLandscape'),
+        btnFitCover: document.getElementById('btnFitCover'),
+        btnFitContain: document.getElementById('btnFitContain'),
+        chkGuide: document.getElementById('chkGuide'),
+        chkLabels: document.getElementById('chkLabels'),
+        chkCutLines: document.getElementById('chkCutLines'),
+        chkOverlap: document.getElementById('chkOverlap'),
+        btnToggleOriginal: document.getElementById('btnToggleOriginal'),
+        btnToggleGrid: document.getElementById('btnToggleGrid'),
+        btnDownloadPng: document.getElementById('btnDownloadPng'),
+        btnGeneratePdf: document.getElementById('btnGeneratePdf'),
+        emptyState: document.getElementById('emptyState'),
+        canvasWrapper: document.getElementById('canvasWrapper'),
+        previewCanvas: document.getElementById('previewCanvas'),
+        tileModal: document.getElementById('tileModal'),
+        tileModalTitle: document.getElementById('tileModalTitle'),
+        tileModalSub: document.getElementById('tileModalSub'),
+        tilePreviewCanvas: document.getElementById('tilePreviewCanvas'),
+        btnCloseTileModal: document.getElementById('btnCloseTileModal'),
+        btnCloseTileModalBottom: document.getElementById('btnCloseTileModalBottom'),
+        btnPrevTile: document.getElementById('btnPrevTile'),
+        btnNextTile: document.getElementById('btnNextTile'),
+        btnDownloadTilePng: document.getElementById('btnDownloadTilePng'),
+        progressModal: document.getElementById('progressModal'),
+        progressText: document.getElementById('progressText'),
+        progressBar: document.getElementById('progressBar'),
+        toast: document.getElementById('toast'),
+        toastMessage: document.getElementById('toastMessage')
+      };
+
+      // ==========================================
+      // 3. 유틸리티 함수
+      // ==========================================
+      let toastTimer = null;
+      function showToast(msg) {
+        el.toastMessage.textContent = msg;
+        el.toast.classList.remove('hidden');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => {
+          el.toast.classList.add('hidden');
+        }, 3200);
+      }
+
+      function getPageDimsMm() {
+        const isPortrait = state.orientation === 'portrait';
+        const pageW = isPortrait ? A4_SHORT : A4_LONG;
+        const pageH = isPortrait ? A4_LONG : A4_SHORT;
+        const printW = pageW - MARGIN_X * 2;
+        const printH = pageH - MARGIN_TOP - MARGIN_BOTTOM;
+        return { pageW, pageH, printW, printH };
+      }
+
+      function updateTotalBadge() {
+        const total = state.cols * state.rows;
+        el.totalSheetsBadge.textContent = `총 ${total}장`;
+      }
+
+      // ==========================================
+      // 4. 내장 샘플 일러스트 생성 (카피바라 키우기 스타일)
+      // ==========================================
+      function createSampleIllustration() {
+        const c = document.createElement('canvas');
+        c.width = 1200;
+        c.height = 900;
+        const ctx = c.getContext('2d');
+
+        // 따뜻한 하늘 배경
+        const skyGrad = ctx.createLinearGradient(0, 0, 0, 560);
+        skyGrad.addColorStop(0, '#bae6fd');
+        skyGrad.addColorStop(1, '#fef3c7');
+        ctx.fillStyle = skyGrad;
+        ctx.fillRect(0, 0, 1200, 900);
+
+        // 태양
+        ctx.fillStyle = '#fde047';
+        ctx.strokeStyle = '#78350f';
+        ctx.lineWidth = 6;
+        ctx.beginPath();
+        ctx.arc(1000, 150, 68, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+
+        // 구름
+        function drawCloud(x, y, scale) {
+          ctx.save();
+          ctx.translate(x, y);
+          ctx.scale(scale, scale);
+          ctx.fillStyle = '#ffffff';
+          ctx.strokeStyle = '#64748b';
+          ctx.lineWidth = 5;
+          ctx.beginPath();
+          ctx.arc(0, 0, 36, Math.PI * 0.5, Math.PI * 1.5);
+          ctx.arc(38, -22, 44, Math.PI * 1, Math.PI * 1.9);
+          ctx.arc(88, -10, 36, Math.PI * 1.2, Math.PI * 2);
+          ctx.arc(112, 5, 28, Math.PI * 1.5, Math.PI * 0.5);
+          ctx.closePath();
+          ctx.fill();
+          ctx.stroke();
+          ctx.restore();
+        }
+        drawCloud(150, 150, 1.15);
+        drawCloud(560, 105, 0.9);
+
+        // 먼 산과 초원 언덕
+        ctx.fillStyle = '#86efac';
+        ctx.strokeStyle = '#166534';
+        ctx.lineWidth = 6;
+        ctx.beginPath();
+        ctx.moveTo(-20, 560);
+        ctx.quadraticCurveTo(260, 310, 560, 520);
+        ctx.quadraticCurveTo(880, 290, 1220, 540);
+        ctx.lineTo(1220, 920);
+        ctx.lineTo(-20, 920);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.fillStyle = '#4ade80';
+        ctx.beginPath();
+        ctx.moveTo(-20, 630);
+        ctx.quadraticCurveTo(400, 520, 820, 620);
+        ctx.quadraticCurveTo(1050, 660, 1220, 590);
+        ctx.lineTo(1220, 920);
+        ctx.lineTo(-20, 920);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+
+        // 둥근 사각형 헬퍼
+        function fillStrokeRoundRect(x, y, w, h, r, fill, stroke, lw = 7) {
+          ctx.beginPath();
+          ctx.roundRect(x, y, w, h, r);
+          ctx.fillStyle = fill;
+          ctx.fill();
+          ctx.lineWidth = lw;
+          ctx.strokeStyle = stroke;
+          ctx.stroke();
+        }
+
+        // 귤(유자) 그리기 헬퍼
+        function drawTangerine(x, y, r) {
+          ctx.save();
+          ctx.translate(x, y);
+          ctx.fillStyle = '#f97316';
+          ctx.strokeStyle = '#4a2c18';
+          ctx.lineWidth = 6;
+          ctx.beginPath();
+          ctx.arc(0, 0, r, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+          // 잎사귀
+          ctx.fillStyle = '#22c55e';
+          ctx.beginPath();
+          ctx.ellipse(r * 0.45, -r * 0.95, r * 0.45, r * 0.24, -0.35, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+          ctx.restore();
+        }
+
+        // 메인 캐릭터: 카피바라 키우기 스타일 모험가 카피바라
+        ctx.save();
+        ctx.translate(600, 530);
+
+        // 바닥 그림자
+        ctx.fillStyle = 'rgba(22, 101, 52, 0.2)';
+        ctx.beginPath();
+        ctx.ellipse(0, 265, 220, 34, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        // 배낭 (등 뒤)
+        fillStrokeRoundRect(-190, 20, 90, 160, 35, '#84cc16', '#4a2c18', 7);
+
+        // 통통한 몸통
+        fillStrokeRoundRect(-155, -20, 310, 270, 120, '#c88a55', '#4a2c18', 8);
+
+        // 배 부분 밝은 털
+        ctx.fillStyle = '#e6b88a';
+        ctx.beginPath();
+        ctx.ellipse(0, 135, 100, 90, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        // 빨간 모험가 스카프
+        ctx.fillStyle = '#ef4444';
+        ctx.strokeStyle = '#4a2c18';
+        ctx.lineWidth = 7;
+        ctx.beginPath();
+        ctx.moveTo(-130, 18);
+        ctx.quadraticCurveTo(0, 72, 130, 18);
+        ctx.lineTo(122, 62);
+        ctx.quadraticCurveTo(0, 112, -122, 62);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+
+        // 스카프 끝자락
+        ctx.beginPath();
+        ctx.moveTo(65, 55);
+        ctx.lineTo(125, 130);
+        ctx.lineTo(82, 148);
+        ctx.lineTo(35, 72);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+
+        // 짧은 팔 & 발
+        ctx.fillStyle = '#b67642';
+        ctx.beginPath(); ctx.ellipse(-135, 115, 36, 52, 0.35, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        ctx.beginPath(); ctx.ellipse(135, 115, 36, 52, -0.35, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = '#9a5b32';
+        ctx.beginPath(); ctx.ellipse(-80, 248, 44, 24, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        ctx.beginPath(); ctx.ellipse(80, 248, 44, 24, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+
+        // 귀
+        ctx.fillStyle = '#9a5b32';
+        ctx.beginPath(); ctx.ellipse(-122, -172, 34, 42, -0.25, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        ctx.beginPath(); ctx.ellipse(122, -172, 34, 42, 0.25, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+
+        // 얼굴 (네모둥근 감자 모양)
+        fillStrokeRoundRect(-150, -210, 300, 225, 95, '#d39660', '#4a2c18', 8);
+
+        // 머리 위 귤(유자) 2단 쌓기!
+        drawTangerine(0, -252, 46);
+        drawTangerine(0, -320, 28);
+
+        // 순둥순둥 눈
+        ctx.fillStyle = '#3b2110';
+        ctx.beginPath(); ctx.ellipse(-66, -118, 14, 17, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.ellipse(66, -118, 14, 17, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath(); ctx.arc(-71, -124, 5, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.arc(61, -124, 5, 0, Math.PI * 2); ctx.fill();
+
+        // 발그레 볼터치
+        ctx.fillStyle = '#f4978e';
+        ctx.beginPath(); ctx.ellipse(-104, -84, 24, 13, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.ellipse(104, -84, 24, 13, 0, 0, Math.PI * 2); ctx.fill();
+
+        // 주둥이 & 입
+        ctx.fillStyle = '#a8673a';
+        ctx.strokeStyle = '#4a2c18';
+        ctx.lineWidth = 6;
+        ctx.beginPath();
+        ctx.ellipse(0, -76, 52, 34, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+
+        // 콧구멍 & ω 입
+        ctx.fillStyle = '#4a2c18';
+        ctx.beginPath(); ctx.ellipse(-18, -82, 7, 5, -0.3, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.ellipse(18, -82, 7, 5, 0.3, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath();
+        ctx.moveTo(0, -68);
+        ctx.lineTo(0, -56);
+        ctx.moveTo(-20, -56);
+        ctx.quadraticCurveTo(-10, -42, 0, -56);
+        ctx.quadraticCurveTo(10, -42, 20, -56);
+        ctx.stroke();
+        ctx.restore();
+
+        // 옆에 굴러다니는 귤 & 꽃들
+        drawTangerine(230, 740, 38);
+        drawTangerine(970, 755, 42);
+
+        function drawFlower(x, y, color) {
+          ctx.save();
+          ctx.translate(x, y);
+          ctx.strokeStyle = '#166534';
+          ctx.lineWidth = 5;
+          ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(0, 42); ctx.stroke();
+          ctx.fillStyle = color;
+          ctx.strokeStyle = '#4a2c18';
+          ctx.lineWidth = 4;
+          for (let i = 0; i < 5; i++) {
+            const a = (i * Math.PI * 2) / 5;
+            ctx.beginPath();
+            ctx.arc(Math.cos(a) * 16, Math.sin(a) * 16, 12, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.stroke();
+          }
+          ctx.fillStyle = '#facc15';
+          ctx.beginPath(); ctx.arc(0, 0, 10, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+          ctx.restore();
+        }
+        drawFlower(140, 720, '#f472b6');
+        drawFlower(330, 780, '#fde047');
+        drawFlower(860, 770, '#60a5fa');
+        drawFlower(1070, 710, '#f472b6');
+
+        return c;
+      }
+
+      // ==========================================
+      // 5. 색칠 도안(선화) 변환 알고리즘 (HTML5 Canvas)
+      // ==========================================
+
+      /**
+       * 고속 분리형 박스 블러 (2회 반복으로 가우시안 블러 근사)
+       */
+      function boxBlur1D(src, dst, w, h, radius) {
+        const div = radius * 2 + 1;
+        // 수평 패스
+        const temp = new Float32Array(w * h);
+        for (let y = 0; y < h; y++) {
+          const rowOffset = y * w;
+          let sum = 0;
+          for (let i = -radius; i <= radius; i++) {
+            const x = Math.min(w - 1, Math.max(0, i));
+            sum += src[rowOffset + x];
+          }
+          for (let x = 0; x < w; x++) {
+            temp[rowOffset + x] = sum / div;
+            const addX = Math.min(w - 1, x + radius + 1);
+            const subX = Math.max(0, x - radius);
+            sum += src[rowOffset + addX] - src[rowOffset + subX];
+          }
+        }
+        // 수직 패스
+        for (let x = 0; x < w; x++) {
+          let sum = 0;
+          for (let i = -radius; i <= radius; i++) {
+            const y = Math.min(h - 1, Math.max(0, i));
+            sum += temp[y * w + x];
+          }
+          for (let y = 0; y < h; y++) {
+            dst[y * w + x] = sum / div;
+            const addY = Math.min(h - 1, y + radius + 1);
+            const subY = Math.max(0, y - radius);
+            sum += temp[addY * w + x] - temp[subY * w + x];
+          }
+        }
+      }
+
+      /**
+       * 원본 이미지를 지정된 최대 해상도로 변환하여 선화 Canvas 반환
+       */
+      function processImageToCanvas(sourceImg, maxDim) {
+        const sw = sourceImg.naturalWidth || sourceImg.width;
+        const sh = sourceImg.naturalHeight || sourceImg.height;
+        const scale = Math.min(1, maxDim / Math.max(sw, sh));
+        const w = Math.max(1, Math.round(sw * scale));
+        const h = Math.max(1, Math.round(sh * scale));
+
+        const canvas = document.createElement('canvas');
+        canvas.width = w;
+        canvas.height = h;
+        const ctx = canvas.getContext('2d', { willReadFrequently: true });
+        // 투명 배경 이미지(PNG)를 흰색 배경으로 채움
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(0, 0, w, h);
+        ctx.drawImage(sourceImg, 0, 0, w, h);
+
+        if (state.mode === 'original') {
+          return canvas;
+        }
+
+        const imgData = ctx.getImageData(0, 0, w, h);
+        const data = imgData.data;
+        const len = w * h;
+
+        // 그레이스케일 배열 생성
+        const gray = new Float32Array(len);
+        for (let i = 0; i < len; i++) {
+          const idx = i * 4;
+          gray[i] = 0.299 * data[idx] + 0.587 * data[idx + 1] + 0.114 * data[idx + 2];
+        }
+
+        const outGray = new Float32Array(len);
+
+        if (state.mode === 'sketch') {
+          // 1) Color Dodge 방식 연필 스케치 / 선화 추출
+          const inv = new Float32Array(len);
+          for (let i = 0; i < len; i++) inv[i] = 255 - gray[i];
+
+          const blur1 = new Float32Array(len);
+          const blur2 = new Float32Array(len);
+          // 해상도에 비례한 블러 반경 보정
+          const radius = Math.max(1, Math.round((state.intensity * Math.max(w, h)) / 800));
+          boxBlur1D(inv, blur1, w, h, radius);
+          boxBlur1D(blur1, blur2, w, h, radius);
+
+          for (let i = 0; i < len; i++) {
+            const denom = Math.max(1, 255 - blur2[i]);
+            let val = (gray[i] * 256) / denom;
+            if (val > 255) val = 255;
+            outGray[i] = val;
+          }
+        } else if (state.mode === 'sobel') {
+          // 2) Sobel 엣지 검출 기반 윤곽선 추출
+          const smooth = new Float32Array(len);
+          boxBlur1D(gray, smooth, w, h, 1);
+          const gain = 0.4 + state.intensity * 0.28;
+
+          for (let y = 1; y < h - 1; y++) {
+            for (let x = 1; x < w - 1; x++) {
+              const i = y * w + x;
+              const tl = smooth[i - w - 1], tc = smooth[i - w], tr = smooth[i - w + 1];
+              const ml = smooth[i - 1],                         mr = smooth[i + 1];
+              const bl = smooth[i + w - 1], bc = smooth[i + w], br = smooth[i + w + 1];
+
+              const gx = -tl + tr - 2 * ml + 2 * mr - bl + br;
+              const gy = -tl - 2 * tc - tr + bl + 2 * bc + br;
+              const mag = Math.sqrt(gx * gx + gy * gy) * gain;
+              outGray[i] = Math.max(0, 255 - mag);
+            }
+          }
+          // 테두리 픽셀 흰색 처리
+          for (let x = 0; x < w; x++) { outGray[x] = 255; outGray[(h - 1) * w + x] = 255; }
+          for (let y = 0; y < h; y++) { outGray[y * w] = 255; outGray[y * w + (w - 1)] = 255; }
+        } else if (state.mode === 'bw') {
+          // 3) 고대비 흑백
+          for (let i = 0; i < len; i++) {
+            outGray[i] = gray[i];
+          }
+        }
+
+        // 대비(Contrast) 및 배경 깨끗하게(White Threshold) 후처리
+        const contrastFactor = (259 * (state.contrast * 2.5 + 255)) / (255 * (259 - state.contrast * 2.5));
+        const whiteTh = state.whiteThreshold;
+
+        for (let i = 0; i < len; i++) {
+          let v = outGray[i];
+          // 대비 적용
+          v = contrastFactor * (v - 128) + 128;
+          // 흰색 임계값 이상은 완전한 흰색(255)으로 정리해 인쇄 잉크 절약
+          if (v >= whiteTh) {
+            v = 255;
+          } else if (v < 0) {
+            v = 0;
+          }
+          const idx = i * 4;
+          data[idx] = v;
+          data[idx + 1] = v;
+          data[idx + 2] = v;
+          data[idx + 3] = 255;
+        }
+
+        ctx.putImageData(imgData, 0, 0);
+        return canvas;
+      }
+
+      // ==========================================
+      // 6. 전체 벽면(Wall) 합성 및 미리보기 렌더링
+      // ==========================================
+
+      /**
+       * 주어진 소스 캔버스를 전체 분할 벽면 비율(cols * printW : rows * printH)에 맞춰 그림
+       */
+      function renderWallCanvas(imgCanvas, targetMaxDim) {
+        const { printW, printH } = getPageDimsMm();
+        const totalW_mm = state.cols * printW;
+        const totalH_mm = state.rows * printH;
+
+        const scale = targetMaxDim / Math.max(totalW_mm, totalH_mm);
+        const wallW = Math.round(totalW_mm * scale);
+        const wallH = Math.round(totalH_mm * scale);
+
+        const wallCanvas = document.createElement('canvas');
+        wallCanvas.width = wallW;
+        wallCanvas.height = wallH;
+        const ctx = wallCanvas.getContext('2d');
+
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(0, 0, wallW, wallH);
+
+        const iw = imgCanvas.width;
+        const ih = imgCanvas.height;
+        const imgAspect = iw / ih;
+        const wallAspect = wallW / wallH;
+
+        let drawX = 0, drawY = 0, drawW = wallW, drawH = wallH;
+
+        if (state.fitMode === 'cover') {
+          if (imgAspect > wallAspect) {
+            drawH = wallH;
+            drawW = wallH * imgAspect;
+            drawX = (wallW - drawW) / 2;
+          } else {
+            drawW = wallW;
+            drawH = wallW / imgAspect;
+            drawY = (wallH - drawH) / 2;
+          }
+        } else {
+          // contain
+          if (imgAspect > wallAspect) {
+            drawW = wallW;
+            drawH = wallW / imgAspect;
+            drawY = (wallH - drawH) / 2;
+          } else {
+            drawH = wallH;
+            drawW = wallH * imgAspect;
+            drawX = (wallW - drawW) / 2;
+          }
+        }
+
+        ctx.drawImage(imgCanvas, drawX, drawY, drawW, drawH);
+        return wallCanvas;
+      }
+
+      /**
+       * 우측 메인 미리보기 캔버스 업데이트
+       */
+      function updatePreview() {
+        if (!state.sourceImage) return;
+
+        // 변환 수행 (미리보기용 1100px 제한으로 빠른 반응성 유지)
+        const activeImg = state.showOriginal
+          ? (() => {
+              const c = document.createElement('canvas');
+              const sw = state.sourceImage.naturalWidth || state.sourceImage.width;
+              const sh = state.sourceImage.naturalHeight || state.sourceImage.height;
+              const s = Math.min(1, 1100 / Math.max(sw, sh));
+              c.width = Math.round(sw * s);
+              c.height = Math.round(sh * s);
+              const ctx = c.getContext('2d');
+              ctx.fillStyle = '#ffffff';
+              ctx.fillRect(0, 0, c.width, c.height);
+              ctx.drawImage(state.sourceImage, 0, 0, c.width, c.height);
+              return c;
+            })()
+          : (state.processedCanvas = processImageToCanvas(state.sourceImage, 1100));
+
+        const wallCanvas = renderWallCanvas(activeImg, 1200);
+        const canvas = el.previewCanvas;
+        canvas.width = wallCanvas.width;
+        canvas.height = wallCanvas.height;
+        const ctx = canvas.getContext('2d');
+
+        ctx.drawImage(wallCanvas, 0, 0);
+
+        // 분할 격자선 및 번호 오버레이
+        if (state.showGridOverlay) {
+          const cellW = canvas.width / state.cols;
+          const cellH = canvas.height / state.rows;
+
+          ctx.save();
+          ctx.strokeStyle = 'rgba(79, 70, 229, 0.75)';
+          ctx.lineWidth = Math.max(1.5, canvas.width / 500);
+          ctx.setLineDash([8, 6]);
+
+          for (let c = 1; c < state.cols; c++) {
+            const x = c * cellW;
+            ctx.beginPath();
+            ctx.moveTo(x, 0);
+            ctx.lineTo(x, canvas.height);
+            ctx.stroke();
+          }
+          for (let r = 1; r < state.rows; r++) {
+            const y = r * cellH;
+            ctx.beginPath();
+            ctx.moveTo(0, y);
+            ctx.lineTo(canvas.width, y);
+            ctx.stroke();
+          }
+          ctx.setLineDash([]);
+
+          // 각 칸 번호 배지 표시
+          const fontSize = Math.max(14, Math.min(cellW, cellH) * 0.22);
+          ctx.font = `700 ${fontSize}px "Noto Sans KR", sans-serif`;
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+
+          let num = 1;
+          for (let r = 0; r < state.rows; r++) {
+            for (let c = 0; c < state.cols; c++) {
+              const cx = c * cellW + cellW / 2;
+              const cy = r * cellH + cellH / 2;
+              const label = `#${num}`;
+              const badgeR = fontSize * 0.95;
+
+              ctx.fillStyle = 'rgba(79, 70, 229, 0.82)';
+              ctx.beginPath();
+              ctx.arc(cx, cy, badgeR, 0, Math.PI * 2);
+              ctx.fill();
+
+              ctx.fillStyle = '#ffffff';
+              ctx.fillText(label, cx, cy + 1);
+              num++;
+            }
+          }
+          ctx.restore();
+        }
+      }
+
+      // ==========================================
+      // 7. A4 페이지 렌더링 (조립 안내도 & 개별 조각)
+      // ==========================================
+
+      /**
+       * 개별 조각 1장을 A4 비율의 고해상도 Canvas로 렌더링
+       */
+      function renderTilePageCanvas(wallCanvas, rowIdx, colIdx, dpiScale = 6) {
+        const { pageW, pageH, printW, printH } = getPageDimsMm();
+        const cW = Math.round(pageW * dpiScale);
+        const cH = Math.round(pageH * dpiScale);
+
+        const pageCanvas = document.createElement('canvas');
+        pageCanvas.width = cW;
+        pageCanvas.height = cH;
+        const ctx = pageCanvas.getContext('2d');
+
+        // A4 흰색 배경
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(0, 0, cW, cH);
+
+        const mX = MARGIN_X * dpiScale;
+        const mTop = MARGIN_TOP * dpiScale;
+        const pW = printW * dpiScale;
+        const pH = printH * dpiScale;
+
+        // 벽면 캔버스에서 해당 조각 영역 계산
+        const cellW = wallCanvas.width / state.cols;
+        const cellH = wallCanvas.height / state.rows;
+
+        // 겹침 여백(풀칠용 5mm) 계산
+        const overlapPxWallX = state.overlap ? (OVERLAP_MM / printW) * cellW : 0;
+        const overlapPxWallY = state.overlap ? (OVERLAP_MM / printH) * cellH : 0;
+        const overlapPxPage = state.overlap ? OVERLAP_MM * dpiScale : 0;
+
+        const hasRightOverlap = state.overlap && colIdx < state.cols - 1;
+        const hasBottomOverlap = state.overlap && rowIdx < state.rows - 1;
+
+        const sx = colIdx * cellW;
+        const sy = rowIdx * cellH;
+        const sw = cellW + (hasRightOverlap ? overlapPxWallX : 0);
+        const sh = cellH + (hasBottomOverlap ? overlapPxWallY : 0);
+
+        const dw = pW + (hasRightOverlap ? overlapPxPage : 0);
+        const dh = pH + (hasBottomOverlap ? overlapPxPage : 0);
+
+        // 조각 이미지 그리기
+        ctx.drawImage(wallCanvas, sx, sy, sw, sh, mX, mTop, dw, dh);
+
+        // 자르기 테두리선 (점선)
+        if (state.showCutLines) {
+          ctx.save();
+          ctx.strokeStyle = '#6b7280';
+          ctx.lineWidth = Math.max(1, dpiScale * 0.25);
+          ctx.setLineDash([dpiScale * 2, dpiScale * 1.5]);
+          ctx.strokeRect(mX, mTop, dw, dh);
+
+          // 풀칠 겹침선 표시
+          if (hasRightOverlap) {
+            ctx.strokeStyle = '#9ca3af';
+            ctx.beginPath();
+            ctx.moveTo(mX + pW, mTop);
+            ctx.lineTo(mX + pW, mTop + dh);
+            ctx.stroke();
+          }
+          if (hasBottomOverlap) {
+            ctx.strokeStyle = '#9ca3af';
+            ctx.beginPath();
+            ctx.moveTo(mX, mTop + pH);
+            ctx.lineTo(mX + dw, mTop + pH);
+            ctx.stroke();
+          }
+          ctx.restore();
+        }
+
+        // 상단/하단 위치 번호 라벨 (한글 깨짐 방지를 위해 Canvas 직접 렌더링)
+        if (state.showLabels) {
+          const tileNum = rowIdx * state.cols + colIdx + 1;
+          const total = state.cols * state.rows;
+          const labelText = `[${rowIdx + 1}행 ${colIdx + 1}열]  #${tileNum} / ${total}`;
+
+          ctx.save();
+          ctx.fillStyle = '#374151';
+          ctx.font = `600 ${Math.round(4.2 * dpiScale)}px "Noto Sans KR", sans-serif`;
+          ctx.textBaseline = 'middle';
+          ctx.textAlign = 'left';
+          ctx.fillText(labelText, mX, mTop / 2);
+
+          // 우측 상단 미니 위치 표시
+          ctx.textAlign = 'right';
+          ctx.fillStyle = '#6b7280';
+          ctx.font = `400 ${Math.round(3.2 * dpiScale)}px "Noto Sans KR", sans-serif`;
+          const extraNote = state.overlap ? '점선 안쪽 풀칠 여백 5mm 포함' : '협동화 도안';
+          ctx.fillText(extraNote, mX + pW, mTop / 2);
+
+          // 하단 이름 기입란
+          ctx.textAlign = 'right';
+          ctx.fillStyle = '#6b7280';
+          ctx.font = `500 ${Math.round(3.5 * dpiScale)}px "Noto Sans KR", sans-serif`;
+          ctx.fillText('이름: ______________________', mX + pW, cH - (MARGIN_BOTTOM * dpiScale) / 2);
+          ctx.restore();
+        }
+
+        return pageCanvas;
+      }
+
+      /**
+       * 첫 페이지: 전체 조립 안내도(번호 배치도) Canvas 렌더링
+       */
+      function renderGuidePageCanvas(wallCanvas, dpiScale = 6) {
+        const { pageW, pageH } = getPageDimsMm();
+        const cW = Math.round(pageW * dpiScale);
+        const cH = Math.round(pageH * dpiScale);
+
+        const canvas = document.createElement('canvas');
+        canvas.width = cW;
+        canvas.height = cH;
+        const ctx = canvas.getContext('2d');
+
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(0, 0, cW, cH);
+
+        const pad = 16 * dpiScale;
+
+        // 제목
+        ctx.fillStyle = '#111827';
+        ctx.font = `700 ${Math.round(7.5 * dpiScale)}px "Noto Sans KR", sans-serif`;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'top';
+        ctx.fillText('협동화 전체 조립 안내도', cW / 2, pad);
+
+        // 정보 요약
+        const total = state.cols * state.rows;
+        const orientText = state.orientation === 'portrait' ? 'A4 세로' : 'A4 가로';
+        ctx.fillStyle = '#4b5563';
+        ctx.font = `500 ${Math.round(4 * dpiScale)}px "Noto Sans KR", sans-serif`;
+        ctx.fillText(
+          `가로 ${state.cols}장 × 세로 ${state.rows}장 (총 ${total}장)  |  용지: ${orientText}`,
+          cW / 2,
+          pad + 11 * dpiScale
+        );
+
+        // 전체 도안 배치 영역 계산
+        const boxTop = pad + 22 * dpiScale;
+        const boxBottom = cH - pad - 10 * dpiScale;
+        const maxW = cW - pad * 2;
+        const maxH = boxBottom - boxTop;
+
+        const wallAspect = wallCanvas.width / wallCanvas.height;
+        let drawW = maxW;
+        let drawH = maxW / wallAspect;
+        if (drawH > maxH) {
+          drawH = maxH;
+          drawW = maxH * wallAspect;
+        }
+        const drawX = (cW - drawW) / 2;
+        const drawY = boxTop + (maxH - drawH) / 2;
+
+        // 도안 그리기
+        ctx.drawImage(wallCanvas, drawX, drawY, drawW, drawH);
+
+        // 외곽선 및 분할선
+        ctx.strokeStyle = '#374151';
+        ctx.lineWidth = Math.max(1.5, dpiScale * 0.35);
+        ctx.strokeRect(drawX, drawY, drawW, drawH);
+
+        const cellW = drawW / state.cols;
+        const cellH = drawH / state.rows;
+
+        ctx.strokeStyle = '#4f46e5';
+        ctx.lineWidth = Math.max(1, dpiScale * 0.3);
+        for (let c = 1; c < state.cols; c++) {
+          ctx.beginPath();
+          ctx.moveTo(drawX + c * cellW, drawY);
+          ctx.lineTo(drawX + c * cellW, drawY + drawH);
+          ctx.stroke();
+        }
+        for (let r = 1; r < state.rows; r++) {
+          ctx.beginPath();
+          ctx.moveTo(drawX, drawY + r * cellH);
+          ctx.lineTo(drawX + drawW, drawY + r * cellH);
+          ctx.stroke();
+        }
+
+        // 번호 표시
+        const fontSize = Math.max(12, Math.min(cellW, cellH) * 0.25);
+        ctx.font = `700 ${fontSize}px "Noto Sans KR", sans-serif`;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+
+        let num = 1;
+        for (let r = 0; r < state.rows; r++) {
+          for (let c = 0; c < state.cols; c++) {
+            const cx = drawX + c * cellW + cellW / 2;
+            const cy = drawY + r * cellH + cellH / 2;
+            const badgeR = fontSize * 0.9;
+
+            ctx.fillStyle = 'rgba(255, 255, 255, 0.88)';
+            ctx.beginPath();
+            ctx.arc(cx, cy, badgeR, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.strokeStyle = '#4f46e5';
+            ctx.lineWidth = Math.max(1, dpiScale * 0.25);
+            ctx.stroke();
+
+            ctx.fillStyle = '#312e81';
+            ctx.fillText(`${num}`, cx, cy + 1);
+            num++;
+          }
+        }
+
+        // 하단 안내 문구
+        ctx.fillStyle = '#6b7280';
+        ctx.font = `400 ${Math.round(3.4 * dpiScale)}px "Noto Sans KR", sans-serif`;
+        ctx.fillText('각 조각을 색칠한 뒤 번호 순서대로 맞춰 붙여 완성하세요.', cW / 2, cH - pad / 2);
+
+        return canvas;
+      }
+
+      // ==========================================
+      // 8. PDF 생성 및 PNG 다운로드
+      // ==========================================
+      async function generatePdf() {
+        if (!state.sourceImage) return;
+
+        try {
+          el.progressModal.classList.remove('hidden');
+          el.progressModal.classList.add('flex');
+          el.progressBar.style.width = '5%';
+          el.progressText.textContent = '고해상도 도안을 변환하고 있습니다...';
+
+          // UI 렌더링 여유를 주기 위한 짧은 대기
+          await new Promise((r) => setTimeout(r, 60));
+
+          // PDF용 고해상도 변환 (최대 2200px)
+          const hiResProcessed = processImageToCanvas(state.sourceImage, 2200);
+          const hiResWall = renderWallCanvas(hiResProcessed, 2600);
+
+          const { jsPDF } = window.jspdf;
+          const { pageW, pageH } = getPageDimsMm();
+          const pdf = new jsPDF({
+            orientation: state.orientation,
+            unit: 'mm',
+            format: 'a4'
+          });
+
+          const totalTiles = state.cols * state.rows;
+          const totalSteps = totalTiles + (state.includeGuide ? 1 : 0);
+          let currentStep = 0;
+          let isFirstPage = true;
+
+          // 1) 전체 조립 안내도 추가
+          if (state.includeGuide) {
+            el.progressText.textContent = '전체 조립 안내도 페이지 생성 중...';
+            const guideCanvas = renderGuidePageCanvas(hiResWall, 6);
+            const guideData = guideCanvas.toDataURL('image/jpeg', 0.92);
+            pdf.addImage(guideData, 'JPEG', 0, 0, pageW, pageH);
+            isFirstPage = false;
+            currentStep++;
+            el.progressBar.style.width = `${Math.round((currentStep / totalSteps) * 100)}%`;
+            await new Promise((r) => setTimeout(r, 20));
+          }
+
+          // 2) 각 분할 조각 페이지 추가
+          for (let r = 0; r < state.rows; r++) {
+            for (let c = 0; c < state.cols; c++) {
+              const tileNum = r * state.cols + c + 1;
+              el.progressText.textContent = `조각 페이지 생성 중... (${tileNum} / ${totalTiles})`;
+
+              if (!isFirstPage) {
+                pdf.addPage('a4', state.orientation);
+              }
+              isFirstPage = false;
+
+              const tileCanvas = renderTilePageCanvas(hiResWall, r, c, 7);
+              const tileData = tileCanvas.toDataURL('image/jpeg', 0.92);
+              pdf.addImage(tileData, 'JPEG', 0, 0, pageW, pageH);
+
+              currentStep++;
+              el.progressBar.style.width = `${Math.round((currentStep / totalSteps) * 100)}%`;
+              await new Promise((res) => setTimeout(res, 15));
+            }
+          }
+
+          el.progressText.textContent = 'PDF 파일을 저장하는 중입니다...';
+          const safeName = state.sourceName.replace(/\.[^/.]+$/, '');
+          pdf.save(`${safeName}_협동화_${state.cols}x${state.rows}.pdf`);
+
+          showToast(`협동화 PDF(${totalSteps}페이지)가 다운로드되었습니다!`);
+        } catch (err) {
+          console.error(err);
+          showToast('PDF 생성 중 오류가 발생했습니다. 다시 시도해 주세요.');
+        } finally {
+          el.progressModal.classList.add('hidden');
+          el.progressModal.classList.remove('flex');
+        }
+      }
+
+      function downloadFullPng() {
+        if (!state.sourceImage) return;
+        const hiRes = processImageToCanvas(state.sourceImage, 2200);
+        const link = document.createElement('a');
+        const safeName = state.sourceName.replace(/\.[^/.]+$/, '');
+        link.download = `${safeName}_색칠도안.png`;
+        link.href = hiRes.toDataURL('image/png');
+        link.click();
+        showToast('🍊 전체 색칠 도안 PNG가 저장되었습니다!');
+      }
+
+      /**
+       * 현재 확대 미리보기 중인 개별 분할 조각을 고해상도 A4 PNG로 다운로드
+       */
+      function downloadCurrentTilePng() {
+        if (!state.sourceImage) return;
+        const r = Math.floor(state.currentModalTileIndex / state.cols);
+        const c = state.currentModalTileIndex % state.cols;
+        const tileNum = state.currentModalTileIndex + 1;
+
+        const hiResProcessed = processImageToCanvas(state.sourceImage, 2200);
+        const hiResWall = renderWallCanvas(hiResProcessed, 2600);
+        const tileCanvas = renderTilePageCanvas(hiResWall, r, c, 7);
+
+        const link = document.createElement('a');
+        const safeName = state.sourceName.replace(/\.[^/.]+$/, '');
+        link.download = `${safeName}_조각_${r + 1}행${c + 1}열_#${tileNum}.png`;
+        link.href = tileCanvas.toDataURL('image/png');
+        link.click();
+        showToast(`🍊 ${r + 1}행 ${c + 1}열 (#${tileNum}) 조각 PNG가 저장되었습니다!`);
+      }
+
+      // ==========================================
+      // 9. 조각 확대 모달 로직
+      // ==========================================
+      function openTileModal(tileIndex) {
+        if (!state.sourceImage) return;
+        const total = state.cols * state.rows;
+        state.currentModalTileIndex = (tileIndex + total) % total;
+
+        const r = Math.floor(state.currentModalTileIndex / state.cols);
+        const c = state.currentModalTileIndex % state.cols;
+
+        const baseImg = state.processedCanvas || processImageToCanvas(state.sourceImage, 1100);
+        const wall = renderWallCanvas(baseImg, 1400);
+        const tileCanvas = renderTilePageCanvas(wall, r, c, 4);
+
+        el.tilePreviewCanvas.width = tileCanvas.width;
+        el.tilePreviewCanvas.height = tileCanvas.height;
+        el.tilePreviewCanvas.getContext('2d').drawImage(tileCanvas, 0, 0);
+
+        el.tileModalTitle.textContent = `A4 인쇄 미리보기 · #${state.currentModalTileIndex + 1} (${r + 1}행 ${c + 1}열)`;
+        el.tileModalSub.textContent = `총 ${total}장 중 ${state.currentModalTileIndex + 1}번째 조각 (${state.orientation === 'portrait' ? 'A4 세로' : 'A4 가로'})`;
+
+        el.tileModal.classList.remove('hidden');
+        el.tileModal.classList.add('flex');
+      }
+
+      function closeTileModal() {
+        el.tileModal.classList.add('hidden');
+        el.tileModal.classList.remove('flex');
+      }
+
+      // ==========================================
+      // 10. 이미지 로드 및 이벤트 바인딩
+      // ==========================================
+      function onImageReady(img, name) {
+        state.sourceImage = img;
+        state.sourceName = name;
+        state.showOriginal = false;
+        el.btnToggleOriginal.textContent = '원본 비교';
+        el.btnToggleOriginal.classList.remove('bg-amber-50', 'border-amber-400', 'text-amber-800');
+
+        el.fileNameDisplay.textContent = `불러온 파일: ${name}`;
+        el.fileNameDisplay.classList.remove('hidden');
+
+        el.emptyState.classList.add('hidden');
+        el.canvasWrapper.classList.remove('hidden');
+
+        el.btnGeneratePdf.disabled = false;
+        el.btnDownloadPng.disabled = false;
+        el.btnToggleOriginal.disabled = false;
+        el.btnToggleGrid.disabled = false;
+
+        updatePreview();
+      }
+
+      function handleFile(file) {
+        if (!file || !file.type.startsWith('image/')) {
+          showToast('JPG, PNG, WEBP 이미지 파일만 업로드할 수 있습니다.');
+          return;
+        }
+        const reader = new FileReader();
+        reader.onload = (e) => {
+          const img = new Image();
+          img.onload = () => onImageReady(img, file.name);
+          img.src = e.target.result;
+        };
+        reader.readAsDataURL(file);
+      }
+
+      // 드래그 앤 드롭 & 클릭 업로드
+      el.dropZone.addEventListener('click', () => el.fileInput.click());
+      el.btnEmptyUpload.addEventListener('click', () => el.fileInput.click());
+      el.fileInput.addEventListener('change', (e) => {
+        if (e.target.files[0]) handleFile(e.target.files[0]);
+        e.target.value = '';
+      });
+
+      el.dropZone.addEventListener('dragover', (e) => {
+        e.preventDefault();
+        el.dropZone.classList.add('border-indigo-500', 'bg-indigo-50/50');
+      });
+      el.dropZone.addEventListener('dragleave', () => {
+        el.dropZone.classList.remove('border-indigo-500', 'bg-indigo-50/50');
+      });
+      el.dropZone.addEventListener('drop', (e) => {
+        e.preventDefault();
+        el.dropZone.classList.remove('border-indigo-500', 'bg-indigo-50/50');
+        if (e.dataTransfer.files[0]) handleFile(e.dataTransfer.files[0]);
+      });
+
+      // 샘플 그림 불러오기
+      function loadSample() {
+        const sampleCanvas = createSampleIllustration();
+        onImageReady(sampleCanvas, '카피바라_모험_샘플.png');
+        showToast('🍊 카피바라 키우기 스타일 샘플을 불러왔습니다!');
+      }
+      el.btnLoadSample.addEventListener('click', loadSample);
+      el.btnEmptySample.addEventListener('click', loadSample);
+
+      // 변환 모드 버튼
+      el.modeButtons.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          state.mode = btn.dataset.mode;
+          el.modeButtons.forEach((b) => {
+            const active = b === btn;
+            b.className = active
+              ? 'mode-btn px-3 py-2.5 rounded-xl border text-left transition bg-indigo-50 border-indigo-500 text-indigo-900'
+              : 'mode-btn px-3 py-2.5 rounded-xl border text-left transition bg-white border-stone-200 text-stone-700 hover:bg-stone-50';
+          });
+          el.sliderControls.style.opacity = state.mode === 'original' ? '0.45' : '1';
+          el.sliderControls.style.pointerEvents = state.mode === 'original' ? 'none' : 'auto';
+          updatePreview();
+        });
+      });
+
+      // 슬라이더 실시간 반영 (디바운스 적용으로 부드러운 조작)
+      let sliderTimer = null;
+      function schedulePreview() {
+        clearTimeout(sliderTimer);
+        sliderTimer = setTimeout(updatePreview, 40);
+      }
+
+      el.sliderIntensity.addEventListener('input', (e) => {
+        state.intensity = Number(e.target.value);
+        el.valIntensity.textContent = state.intensity;
+        schedulePreview();
+      });
+      el.sliderWhite.addEventListener('input', (e) => {
+        state.whiteThreshold = Number(e.target.value);
+        el.valWhite.textContent = state.whiteThreshold;
+        schedulePreview();
+      });
+      el.sliderContrast.addEventListener('input', (e) => {
+        state.contrast = Number(e.target.value);
+        el.valContrast.textContent = state.contrast;
+        schedulePreview();
+      });
+
+      // 가로/세로 매수 조절
+      function setGrid(cols, rows) {
+        state.cols = Math.min(10, Math.max(1, cols));
+        state.rows = Math.min(10, Math.max(1, rows));
+        el.inputCols.value = state.cols;
+        el.inputRows.value = state.rows;
+        updateTotalBadge();
+        updatePreview();
+      }
+
+      el.btnColsMinus.addEventListener('click', () => setGrid(state.cols - 1, state.rows));
+      el.btnColsPlus.addEventListener('click', () => setGrid(state.cols + 1, state.rows));
+      el.btnRowsMinus.addEventListener('click', () => setGrid(state.cols, state.rows - 1));
+      el.btnRowsPlus.addEventListener('click', () => setGrid(state.cols, state.rows + 1));
+      el.inputCols.addEventListener('change', (e) => setGrid(Number(e.target.value) || 1, state.rows));
+      el.inputRows.addEventListener('change', (e) => setGrid(state.cols, Number(e.target.value) || 1));
+
+      el.presetBtns.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          setGrid(Number(btn.dataset.cols), Number(btn.dataset.rows));
+        });
+      });
+
+      // 용지 방향
+      function setOrientation(orient) {
+        state.orientation = orient;
+        const isP = orient === 'portrait';
+        el.btnPortrait.className = isP
+          ? 'orient-btn flex items-center justify-center gap-2 py-2 rounded-xl border text-xs font-semibold bg-indigo-50 border-indigo-500 text-indigo-800 transition'
+          : 'orient-btn flex items-center justify-center gap-2 py-2 rounded-xl border text-xs font-semibold bg-white border-stone-200 text-stone-600 hover:bg-stone-50 transition';
+        el.btnLandscape.className = !isP
+          ? 'orient-btn flex items-center justify-center gap-2 py-2 rounded-xl border text-xs font-semibold bg-indigo-50 border-indigo-500 text-indigo-800 transition'
+          : 'orient-btn flex items-center justify-center gap-2 py-2 rounded-xl border text-xs font-semibold bg-white border-stone-200 text-stone-600 hover:bg-stone-50 transition';
+        updatePreview();
+      }
+      el.btnPortrait.addEventListener('click', () => setOrientation('portrait'));
+      el.btnLandscape.addEventListener('click', () => setOrientation('landscape'));
+
+      // 맞춤 방식
+      function setFitMode(mode) {
+        state.fitMode = mode;
+        const isCover = mode === 'cover';
+        el.btnFitCover.className = isCover
+          ? 'fit-btn py-2 px-2 rounded-xl border text-xs font-semibold bg-indigo-50 border-indigo-500 text-indigo-800 transition'
+          : 'fit-btn py-2 px-2 rounded-xl border text-xs font-semibold bg-white border-stone-200 text-stone-600 hover:bg-stone-50 transition';
+        el.btnFitContain.className = !isCover
+          ? 'fit-btn py-2 px-2 rounded-xl border text-xs font-semibold bg-indigo-50 border-indigo-500 text-indigo-800 transition'
+          : 'fit-btn py-2 px-2 rounded-xl border text-xs font-semibold bg-white border-stone-200 text-stone-600 hover:bg-stone-50 transition';
+        updatePreview();
+      }
+      el.btnFitCover.addEventListener('click', () => setFitMode('cover'));
+      el.btnFitContain.addEventListener('click', () => setFitMode('contain'));
+
+      // 체크박스 옵션
+      el.chkGuide.addEventListener('change', (e) => { state.includeGuide = e.target.checked; });
+      el.chkLabels.addEventListener('change', (e) => { state.showLabels = e.target.checked; });
+      el.chkCutLines.addEventListener('change', (e) => { state.showCutLines = e.target.checked; });
+      el.chkOverlap.addEventListener('change', (e) => { state.overlap = e.target.checked; });
+
+      // 원본 비교 & 분할선 토글
+      el.btnToggleOriginal.addEventListener('click', () => {
+        state.showOriginal = !state.showOriginal;
+        el.btnToggleOriginal.textContent = state.showOriginal ? '도안 보기' : '원본 비교';
+        el.btnToggleOriginal.classList.toggle('bg-amber-50', state.showOriginal);
+        el.btnToggleOriginal.classList.toggle('border-amber-400', state.showOriginal);
+        el.btnToggleOriginal.classList.toggle('text-amber-800', state.showOriginal);
+        updatePreview();
+      });
+
+      el.btnToggleGrid.addEventListener('click', () => {
+        state.showGridOverlay = !state.showGridOverlay;
+        el.btnToggleGrid.textContent = state.showGridOverlay ? '분할선 ON' : '분할선 OFF';
+        el.btnToggleGrid.classList.toggle('bg-indigo-50', state.showGridOverlay);
+        el.btnToggleGrid.classList.toggle('border-indigo-200', state.showGridOverlay);
+        el.btnToggleGrid.classList.toggle('text-indigo-700', state.showGridOverlay);
+        el.btnToggleGrid.classList.toggle('bg-white', !state.showGridOverlay);
+        el.btnToggleGrid.classList.toggle('border-stone-200', !state.showGridOverlay);
+        el.btnToggleGrid.classList.toggle('text-stone-600', !state.showGridOverlay);
+        updatePreview();
+      });
+
+      // 미리보기 캔버스 클릭 -> 해당 조각 A4 확대 모달
+      el.previewCanvas.addEventListener('click', (e) => {
+        if (!state.sourceImage) return;
+        const rect = el.previewCanvas.getBoundingClientRect();
+        const relX = (e.clientX - rect.left) / rect.width;
+        const relY = (e.clientY - rect.top) / rect.height;
+        const c = Math.min(state.cols - 1, Math.max(0, Math.floor(relX * state.cols)));
+        const r = Math.min(state.rows - 1, Math.max(0, Math.floor(relY * state.rows)));
+        openTileModal(r * state.cols + c);
+      });
+
+      // 모달 버튼
+      el.btnCloseTileModal.addEventListener('click', closeTileModal);
+      el.btnCloseTileModalBottom.addEventListener('click', closeTileModal);
+      el.tileModal.addEventListener('click', (e) => {
+        if (e.target === el.tileModal) closeTileModal();
+      });
+      el.btnPrevTile.addEventListener('click', () => openTileModal(state.currentModalTileIndex - 1));
+      el.btnNextTile.addEventListener('click', () => openTileModal(state.currentModalTileIndex + 1));
+      el.btnDownloadTilePng.addEventListener('click', downloadCurrentTilePng);
+
+      // 다운로드 버튼
+      el.btnGeneratePdf.addEventListener('click', generatePdf);
+      el.btnDownloadPng.addEventListener('click', downloadFullPng);
+
+      // ==========================================
+      // 11. 웹앱 아이콘(PNG) & PWA Manifest 동적 생성
+      // ==========================================
+      function renderCapybaraSymbolPng(size) {
+        const c = document.createElement('canvas');
+        c.width = size;
+        c.height = size;
+        const ctx = c.getContext('2d');
+
+        // 64x64 심볼 좌표계를 원하는 해상도로 스케일링
+        ctx.scale(size / 64, size / 64);
+
+        // 배경 (iOS 홈 화면에서 검은 테두리가 생기지 않도록 전체 채움)
+        ctx.fillStyle = '#fef3c7';
+        ctx.fillRect(0, 0, 64, 64);
+
+        // 카피바라 귀
+        ctx.fillStyle = '#9a5b32';
+        ctx.strokeStyle = '#4a2c18';
+        ctx.lineWidth = 2.5;
+        ctx.beginPath(); ctx.ellipse(16, 24, 5.5, 6.5, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        ctx.beginPath(); ctx.ellipse(48, 24, 5.5, 6.5, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+
+        // 카피바라 통통한 얼굴
+        ctx.fillStyle = '#c88a55';
+        ctx.beginPath();
+        ctx.roundRect(11, 21, 42, 34, 16);
+        ctx.fill();
+        ctx.stroke();
+
+        // 머리 위 귤(유자)
+        ctx.fillStyle = '#f97316';
+        ctx.lineWidth = 2.2;
+        ctx.beginPath(); ctx.arc(32, 14, 7.5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+
+        // 귤 잎사귀
+        ctx.fillStyle = '#22c55e';
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.moveTo(32, 7);
+        ctx.bezierCurveTo(34, 3, 39, 4, 38, 7.5);
+        ctx.bezierCurveTo(36, 8.5, 33, 8, 32, 7);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+
+        // 순둥순둥 눈
+        ctx.fillStyle = '#3b2110';
+        ctx.beginPath(); ctx.ellipse(22, 35, 2.4, 2.8, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.ellipse(42, 35, 2.4, 2.8, 0, 0, Math.PI * 2); ctx.fill();
+
+        // 발그레 볼터치
+        ctx.fillStyle = 'rgba(244, 151, 142, 0.75)';
+        ctx.beginPath(); ctx.ellipse(17, 40, 3.2, 2, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.ellipse(47, 40, 3.2, 2, 0, 0, Math.PI * 2); ctx.fill();
+
+        // 코 & ω 입
+        ctx.fillStyle = '#9a5b32';
+        ctx.beginPath(); ctx.ellipse(32, 40, 6.5, 4.5, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = '#4a2c18';
+        ctx.lineWidth = 2;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(29, 44);
+        ctx.quadraticCurveTo(32, 47, 35, 44);
+        ctx.stroke();
+
+        // 협동화 4분할 십자선 (흰색 바탕선 + 주황 점선)
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.9)';
+        ctx.lineWidth = 2.6;
+        ctx.beginPath(); ctx.moveTo(32, 2); ctx.lineTo(32, 62); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(2, 32); ctx.lineTo(62, 32); ctx.stroke();
+
+        ctx.strokeStyle = '#d97706';
+        ctx.lineWidth = 1.6;
+        ctx.setLineDash([4, 3]);
+        ctx.beginPath(); ctx.moveTo(32, 2); ctx.lineTo(32, 62); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(2, 32); ctx.lineTo(62, 32); ctx.stroke();
+        ctx.setLineDash([]);
+
+        return c.toDataURL('image/png');
+      }
+
+      function setupAppIconsAndManifest() {
+        try {
+          const icon180 = renderCapybaraSymbolPng(180);
+          const icon192 = renderCapybaraSymbolPng(192);
+          const icon512 = renderCapybaraSymbolPng(512);
+
+          // 브라우저 탭 PNG 파비콘 & iOS 홈 화면 추가용 아이콘 연결
+          const pngFavicon = document.getElementById('pngFavicon');
+          const appleIcon = document.getElementById('appleTouchIcon');
+          if (pngFavicon) pngFavicon.href = icon192;
+          if (appleIcon) appleIcon.href = icon180;
+
+          // Android / 데스크톱 PWA 설치용 Web App Manifest 동적 생성
+          const manifestData = {
+            name: '카피바라 협동화 제작기',
+            short_name: '카피바라 협동화',
+            description: '사진을 색칠 도안으로 변환하고 A4 여러 장으로 분할 인쇄하는 협동화 제작 웹앱',
+            start_url: window.location.href,
+            display: 'standalone',
+            background_color: '#fdf8f2',
+            theme_color: '#fef3c7',
+            icons: [
+              { src: icon192, sizes: '192x192', type: 'image/png', purpose: 'any maskable' },
+              { src: icon512, sizes: '512x512', type: 'image/png', purpose: 'any maskable' }
+            ]
+          };
+
+          const blob = new Blob([JSON.stringify(manifestData)], { type: 'application/manifest+json' });
+          const manifestUrl = URL.createObjectURL(blob);
+          const manifestLink = document.getElementById('appManifest');
+          if (manifestLink) manifestLink.href = manifestUrl;
+        } catch (err) {
+          console.warn('웹앱 아이콘/매니페스트 초기화 중 참고:', err);
+        }
+      }
+
+      // 초기 실행
+      setupAppIconsAndManifest();
+      updateTotalBadge();
+    })();
+  </script>
+</body>
+</html>
