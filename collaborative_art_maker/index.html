@@ -362,7 +362,7 @@
       </div>
 
       <!-- 캔버스 컨테이너 -->
-      <div id="previewContainer" class="flex-1 flex items-center justify-center p-4 sm:p-8 overflow-auto relative">
+      <div id="previewContainer" class="flex-1 min-w-0 min-h-[380px] flex items-center justify-center p-4 sm:p-8 overflow-hidden relative">
 
         <!-- 이미지 없을 때 빈 상태 안내 (카피바라 키우기 스타일 마스코트) -->
         <div id="emptyState" class="text-center max-w-md mx-auto bg-white/95 backdrop-blur p-8 rounded-3xl shadow-md border border-amber-200/80">
@@ -419,8 +419,8 @@
         </div>
 
         <!-- 실제 미리보기 캔버스 래퍼 -->
-        <div id="canvasWrapper" class="hidden relative shadow-xl rounded-lg overflow-hidden bg-white ring-1 ring-stone-300/80">
-          <canvas id="previewCanvas" class="block cursor-pointer max-w-full max-h-[75vh] object-contain"></canvas>
+        <div id="canvasWrapper" class="hidden relative max-w-full max-h-full flex items-center justify-center shadow-xl rounded-lg overflow-hidden bg-white ring-1 ring-stone-300/80">
+          <canvas id="previewCanvas" class="block cursor-pointer w-auto h-auto max-w-full max-h-full"></canvas>
         </div>
 
         <!-- 우측 하단 빼꼼 카피바라 장식 -->
@@ -436,7 +436,6 @@
             <ellipse cx="32" cy="37" rx="5.5" ry="3.5" fill="#9a5b32"/>
           </svg>
         </div>
-
       </div>
     </main>
   </div>
@@ -455,8 +454,8 @@
           </svg>
         </button>
       </div>
-      <div class="p-6 bg-stone-100 flex-1 overflow-auto flex items-center justify-center">
-        <canvas id="tilePreviewCanvas" class="bg-white shadow-lg max-h-[65vh] w-auto rounded-sm"></canvas>
+      <div class="p-4 sm:p-6 bg-stone-100 flex-1 min-h-0 overflow-hidden flex items-center justify-center">
+        <canvas id="tilePreviewCanvas" class="bg-white shadow-lg max-w-full max-h-[60vh] w-auto h-auto rounded-sm"></canvas>
       </div>
       <div class="px-5 py-3.5 border-t border-stone-200 bg-white flex flex-wrap justify-between items-center gap-2">
         <div class="flex gap-2">
@@ -509,12 +508,26 @@
 
   <script>
     /**
-     * 협동화 제작기 (Collaborative Art Maker)
-     * - HTML5 Canvas 픽셀 처리 기반 선화 변환 (Color Dodge / Sobel / B&W)
+     * 협동화 제작하기 (Collaborative Coloring Mural Maker)
+     * - HTML5 Canvas 픽셀 처리를 통한 실시간 색칠 도안 변환 (연필 스케치 / 외곽선 / 원본)
      * - A4 비율 기반 분할 및 조립 안내도 생성
      * - jsPDF를 이용한 고해상도 한글 깨짐 없는 PDF 출력
      */
     (function () {
+      // 구형 모바일 브라우저/인앱 웹뷰용 roundRect 폴리필
+      if (typeof CanvasRenderingContext2D !== 'undefined' && !CanvasRenderingContext2D.prototype.roundRect) {
+        CanvasRenderingContext2D.prototype.roundRect = function (x, y, w, h, r) {
+          const radius = typeof r === 'number' ? Math.min(r, w / 2, h / 2) : 0;
+          this.moveTo(x + radius, y);
+          this.arcTo(x + w, y, x + w, y + h, radius);
+          this.arcTo(x + w, y + h, x, y + h, radius);
+          this.arcTo(x, y + h, x, y, radius);
+          this.arcTo(x, y, x + w, y, radius);
+          this.closePath();
+          return this;
+        };
+      }
+
       // ==========================================
       // 1. 애플리케이션 상태 (State)
       // ==========================================
@@ -585,6 +598,7 @@
         btnToggleGrid: document.getElementById('btnToggleGrid'),
         btnDownloadPng: document.getElementById('btnDownloadPng'),
         btnGeneratePdf: document.getElementById('btnGeneratePdf'),
+        previewContainer: document.getElementById('previewContainer'),
         emptyState: document.getElementById('emptyState'),
         canvasWrapper: document.getElementById('canvasWrapper'),
         previewCanvas: document.getElementById('previewCanvas'),
@@ -1155,35 +1169,54 @@
           }
           ctx.restore();
         }
+
+        fitPreviewCanvas();
+      }
+
+      /**
+       * 미리보기 컨테이너 크기에 맞춰 캔버스 표시 크기를 비율 깨짐 없이 자동 조절
+       */
+      function fitPreviewCanvas() {
+        const canvas = el.previewCanvas;
+        const container = el.previewContainer;
+        if (!canvas || !container || !canvas.width || !canvas.height) return;
+
+        const pad = window.innerWidth < 640 ? 32 : 64;
+        const availW = Math.max(140, container.clientWidth - pad);
+        const availH = Math.max(140, container.clientHeight - pad);
+        const aspect = canvas.width / canvas.height;
+
+        let dispW = availW;
+        let dispH = availW / aspect;
+        if (dispH > availH) {
+          dispH = availH;
+          dispW = availH * aspect;
+        }
+
+        canvas.style.width = `${Math.floor(dispW)}px`;
+        canvas.style.height = `${Math.floor(dispH)}px`;
       }
 
       // ==========================================
-      // 7. A4 페이지 렌더링 (조립 안내도 & 개별 조각)
+      // 7. 개별 조각 A4 페이지 렌더링 (PDF 및 모달 미리보기 공용)
       // ==========================================
-
-      /**
-       * 개별 조각 1장을 A4 비율의 고해상도 Canvas로 렌더링
-       */
       function renderTilePageCanvas(wallCanvas, rowIdx, colIdx, dpiScale = 6) {
         const { pageW, pageH, printW, printH } = getPageDimsMm();
         const cW = Math.round(pageW * dpiScale);
         const cH = Math.round(pageH * dpiScale);
+        const mX = MARGIN_X * dpiScale;
+        const mTop = MARGIN_TOP * dpiScale;
+        const pW = printW * dpiScale;
+        const pH = printH * dpiScale;
 
         const pageCanvas = document.createElement('canvas');
         pageCanvas.width = cW;
         pageCanvas.height = cH;
         const ctx = pageCanvas.getContext('2d');
 
-        // A4 흰색 배경
         ctx.fillStyle = '#ffffff';
         ctx.fillRect(0, 0, cW, cH);
 
-        const mX = MARGIN_X * dpiScale;
-        const mTop = MARGIN_TOP * dpiScale;
-        const pW = printW * dpiScale;
-        const pH = printH * dpiScale;
-
-        // 벽면 캔버스에서 해당 조각 영역 계산
         const cellW = wallCanvas.width / state.cols;
         const cellH = wallCanvas.height / state.rows;
 
@@ -1506,6 +1539,18 @@
         el.tilePreviewCanvas.height = tileCanvas.height;
         el.tilePreviewCanvas.getContext('2d').drawImage(tileCanvas, 0, 0);
 
+        const maxModalW = Math.min(560, window.innerWidth - 64);
+        const maxModalH = Math.max(220, window.innerHeight * 0.58);
+        const tileAspect = tileCanvas.width / tileCanvas.height;
+        let modalW = maxModalW;
+        let modalH = maxModalW / tileAspect;
+        if (modalH > maxModalH) {
+          modalH = maxModalH;
+          modalW = maxModalH * tileAspect;
+        }
+        el.tilePreviewCanvas.style.width = `${Math.floor(modalW)}px`;
+        el.tilePreviewCanvas.style.height = `${Math.floor(modalH)}px`;
+
         el.tileModalTitle.textContent = `A4 인쇄 미리보기 · #${state.currentModalTileIndex + 1} (${r + 1}행 ${c + 1}열)`;
         el.tileModalSub.textContent = `총 ${total}장 중 ${state.currentModalTileIndex + 1}번째 조각 (${state.orientation === 'portrait' ? 'A4 세로' : 'A4 가로'})`;
 
@@ -1540,6 +1585,7 @@
         el.btnToggleGrid.disabled = false;
 
         updatePreview();
+        requestAnimationFrame(fitPreviewCanvas);
       }
 
       function handleFile(file) {
@@ -1851,6 +1897,7 @@
       }
 
       // 초기 실행
+      window.addEventListener('resize', fitPreviewCanvas);
       setupAppIconsAndManifest();
       updateTotalBadge();
     })();
