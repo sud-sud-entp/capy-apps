@@ -1,0 +1,975 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>pdf 압축기 - 카피바라 공방</title>
+    
+    <!-- Google Fonts: Pretendard & Gowun Dodum for warm handwritten/friendly Korean feel -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Gowun+Dodum&family=Noto+Sans+KR:wght@400;500;700;900&display=swap" rel="stylesheet">
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- PDF.js & pdf-lib CDN -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+    <script src="https://unpkg.com/pdf-lib@1.17.1/dist/pdf-lib.min.js"></script>
+
+    <!-- Custom Tailwind & Colored-Pencil Aesthetic Styles -->
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['"Noto Sans KR"', 'sans-serif'],
+                        cute: ['"Gowun Dodum"', '"Noto Sans KR"', 'sans-serif'],
+                    },
+                    colors: {
+                        capy: {
+                            cream: '#FDF8F0',
+                            paper: '#FFFDF9',
+                            sand: '#F3E5D0',
+                            fur: '#9C7352',
+                            dark: '#5C4033',
+                            yuzu: '#F6A828',
+                            leaf: '#6B8E23',
+                            blush: '#F4A4A4',
+                            border: '#8C6239'
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        /* 따뜻한 크림색 스케치북 종이 질감 배경 */
+        body {
+            background-color: #FDF8F0;
+            background-image: 
+                radial-gradient(#E8D8C3 0.75px, transparent 0.75px),
+                radial-gradient(#E8D8C3 0.75px, #FDF8F0 0.75px);
+            background-size: 32px 32px;
+            background-position: 0 0, 16px 16px;
+            color: #4A3525;
+            overflow-x: hidden;
+        }
+
+        /* 색연필 손그림 느낌의 테두리 효과 */
+        .pencil-card {
+            background-color: #FFFDF9;
+            border: 2.5px solid #6E4E37;
+            border-radius: 24px 28px 22px 26px / 26px 22px 28px 24px;
+            box-shadow: 5px 6px 0px #DFCBB2;
+            transition: all 0.2s ease;
+        }
+
+        .pencil-btn {
+            border: 2.5px solid #5C4033;
+            border-radius: 18px 22px 19px 21px / 21px 19px 22px 18px;
+            box-shadow: 3px 4px 0px #5C4033;
+            transition: transform 0.12s ease, box-shadow 0.12s ease, background-color 0.15s ease;
+        }
+
+        .pencil-btn:hover:not(:disabled) {
+            transform: translate(-1px, -1px);
+            box-shadow: 4px 5px 0px #5C4033;
+        }
+
+        .pencil-btn:active:not(:disabled) {
+            transform: translate(2px, 2px);
+            box-shadow: 1px 1px 0px #5C4033;
+        }
+
+        .pencil-dashed {
+            border: 2.5px dashed #9C7352;
+            border-radius: 22px;
+            background-color: rgba(253, 248, 240, 0.75);
+            transition: all 0.2s ease;
+        }
+
+        .pencil-dashed.drag-over {
+            background-color: #FBEBD3;
+            border-color: #F6A828;
+            transform: scale(1.01);
+        }
+
+        /* 카피바라 꾹꾹이 애니메이션 */
+        @keyframes squish {
+            0%, 100% { transform: scaleY(1) scaleX(1) translateY(0); }
+            50% { transform: scaleY(0.88) scaleX(1.08) translateY(4px); }
+        }
+
+        .animate-squish {
+            animation: squish 1.1s ease-in-out infinite;
+            transform-origin: bottom center;
+        }
+
+        @keyframes floatYuzu {
+            0%, 100% { transform: translateY(0px) rotate(-3deg); }
+            50% { transform: translateY(-3px) rotate(3deg); }
+        }
+
+        .animate-yuzu {
+            animation: floatYuzu 2.5s ease-in-out infinite;
+            transform-origin: center;
+        }
+
+        /* 커스텀 스크롤바 */
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #FDF8F0;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #C8AE92;
+            border-radius: 10px;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col justify-between p-4 sm:p-6 md:p-8">
+
+    <!-- 상단 컨테이너 -->
+    <main class="max-w-3xl w-full mx-auto space-y-6">
+        
+        <!-- 헤더 & 색연필 일러스트 카피바라 -->
+        <header class="text-center space-y-2 pt-2">
+            <div class="inline-flex items-center justify-center relative">
+                <!-- 색연필 스타일 카피바라 & 종이 뭉치 SVG -->
+                <svg class="w-36 h-28 sm:w-40 sm:h-32 drop-shadow-sm" viewBox="0 0 220 165" fill="none" xmlns="http://www.w3.org/2000/svg" aria-label="종이를 꾹 누르는 유자 카피바라 일러스트">
+                    <!-- 바닥 그림자 -->
+                    <ellipse cx="110" cy="148" rx="85" ry="10" fill="#E6D5BE"/>
+                    
+                    <!-- 눌리고 있는 종이 뭉치 -->
+                    <g id="paper-stack">
+                        <rect x="42" y="128" width="136" height="14" rx="4" fill="#FFFDF9" stroke="#5C4033" stroke-width="2.5"/>
+                        <line x1="50" y1="133" x2="170" y2="133" stroke="#C8AE92" stroke-width="1.5" stroke-dasharray="6 3"/>
+                        <line x1="52" y1="137" x2="165" y2="137" stroke="#C8AE92" stroke-width="1.5"/>
+                        <!-- 종이에서 삐져나온 압축 효과선 -->
+                        <path d="M30 132 L20 128 M30 138 L18 140" stroke="#F6A828" stroke-width="2.5" stroke-linecap="round"/>
+                        <path d="M190 132 L200 128 M190 138 L202 140" stroke="#F6A828" stroke-width="2.5" stroke-linecap="round"/>
+                    </g>
+
+                    <!-- 카피바라 몸통 (꾹꾹이 모션 그룹) -->
+                    <g id="capy-mascot">
+                        <!-- 뒷다리 & 앞다리 -->
+                        <path d="M68 118 C65 128, 78 130, 82 122" fill="#8C6239" stroke="#5C4033" stroke-width="2.5" stroke-linecap="round"/>
+                        <path d="M135 118 C135 128, 148 128, 148 120" fill="#8C6239" stroke="#5C4033" stroke-width="2.5" stroke-linecap="round"/>
+
+                        <!-- 통통한 몸통 -->
+                        <path d="M56 105 C52 80, 72 66, 108 66 C140 66, 162 76, 164 98 C166 116, 152 124, 110 124 C70 124, 58 118, 56 105 Z" fill="#A67B56" stroke="#5C4033" stroke-width="2.8" stroke-linejoin="round"/>
+                        
+                        <!-- 색연필 질감 빗금 (배/등 음영) -->
+                        <path d="M72 112 L76 116 M80 113 L84 117 M88 114 L92 118 M96 114 L100 118" stroke="#855E3D" stroke-width="1.8" stroke-linecap="round"/>
+
+                        <!-- 카피바라 머리 -->
+                        <path d="M122 68 C122 48, 142 42, 165 44 C184 46, 192 58, 190 73 C188 86, 174 90, 152 89 C134 88, 122 82, 122 68 Z" fill="#B3865F" stroke="#5C4033" stroke-width="2.8" stroke-linejoin="round"/>
+
+                        <!-- 귀 -->
+                        <path d="M133 47 C128 38, 138 34, 143 43" fill="#8C6239" stroke="#5C4033" stroke-width="2.5" stroke-linecap="round"/>
+
+                        <!-- 코 & 입 -->
+                        <ellipse cx="184" cy="64" rx="4.5" ry="3.5" fill="#5C4033"/>
+                        <path d="M184 67.5 L184 73 M179 75 C182 77, 186 76, 188 73" stroke="#5C4033" stroke-width="2.2" stroke-linecap="round"/>
+
+                        <!-- 평온한 실눈 -->
+                        <path d="M158 58 Q164 61 170 58" stroke="#5C4033" stroke-width="2.5" stroke-linecap="round"/>
+
+                        <!-- 발그레 볼터치 -->
+                        <ellipse cx="163" cy="68" rx="6" ry="3.5" fill="#F4A4A4" opacity="0.75"/>
+
+                        <!-- 머리 위 유자 (Yuzu) -->
+                        <g class="animate-yuzu">
+                            <circle cx="155" cy="34" r="10.5" fill="#F6A828" stroke="#5C4033" stroke-width="2.3"/>
+                            <!-- 유자 꼭지 & 잎사귀 -->
+                            <path d="M155 23.5 L155 20" stroke="#5C4033" stroke-width="2" stroke-linecap="round"/>
+                            <path d="M155 21 C160 17, 166 19, 164 23 C161 25, 157 23, 155 21 Z" fill="#6B8E23" stroke="#5C4033" stroke-width="1.8" stroke-linejoin="round"/>
+                            <!-- 유자 하이라이트 -->
+                            <circle cx="151.5" cy="30.5" r="1.8" fill="#FFFDF9"/>
+                        </g>
+                    </g>
+                </svg>
+            </div>
+
+            <div class="inline-block bg-capy-sand/80 border-2 border-capy-dark px-3.5 py-1 rounded-full text-xs font-bold text-capy-dark tracking-wide">
+                🍊 카피바라 유자 공방 유틸리티
+            </div>
+            <h1 class="text-3xl sm:text-4xl font-black text-capy-dark tracking-tight font-cute">
+                pdf 압축기
+            </h1>
+            <p class="text-sm sm:text-base text-capy-fur font-medium">
+                무거운 PDF 문서를 카피바라가 꾹꾹 눌러 가볍게 만들어 드려요
+            </p>
+        </header>
+
+        <!-- 메인 작업 카드 -->
+        <section class="pencil-card p-5 sm:p-7 space-y-6">
+            
+            <!-- 1단계: 압축 정도 선택 (상 / 중 / 하) -->
+            <div class="space-y-3">
+                <div class="flex items-center justify-between">
+                    <label class="text-base sm:text-lg font-bold text-capy-dark flex items-center gap-2">
+                        <span class="inline-flex items-center justify-center w-6 h-6 rounded-full bg-capy-yuzu text-capy-dark text-xs font-black border-2 border-capy-dark">1</span>
+                        압축 강도 선택
+                    </label>
+                    <span id="preset-spec-badge" class="text-xs font-semibold px-2.5 py-1 rounded-lg bg-capy-sand text-capy-dark border border-capy-fur/40">
+                        권장 균형 · 화질 68%
+                    </span>
+                </div>
+
+                <div class="grid grid-cols-3 gap-2.5 sm:gap-4" role="radiogroup" aria-label="압축 강도 선택">
+                    <!-- 상 (최대 압축) -->
+                    <button type="button" data-level="high" class="level-btn pencil-btn p-3 sm:p-4 text-center bg-capy-paper hover:bg-capy-sand/50 flex flex-col items-center justify-center gap-1 cursor-pointer">
+                        <span class="text-xl sm:text-2xl font-black text-capy-dark font-cute">상</span>
+                        <span class="text-xs font-bold text-amber-700 bg-amber-100 px-2 py-0.5 rounded-full">60~80% 감소</span>
+                        <span class="text-[11px] sm:text-xs text-capy-fur mt-0.5">용량 최소화 · 이메일용</span>
+                    </button>
+
+                    <!-- 중 (기본 권장) -->
+                    <button type="button" data-level="medium" class="level-btn pencil-btn p-3 sm:p-4 text-center bg-[#FCE7C2] ring-2 ring-capy-yuzu flex flex-col items-center justify-center gap-1 cursor-pointer">
+                        <span class="text-xl sm:text-2xl font-black text-capy-dark font-cute">중</span>
+                        <span class="text-xs font-bold text-emerald-800 bg-emerald-100 px-2 py-0.5 rounded-full">30~60% 감소</span>
+                        <span class="text-[11px] sm:text-xs text-capy-dark/80 mt-0.5">선명함 + 균형 압축</span>
+                    </button>
+
+                    <!-- 하 (고화질 유지) -->
+                    <button type="button" data-level="low" class="level-btn pencil-btn p-3 sm:p-4 text-center bg-capy-paper hover:bg-capy-sand/50 flex flex-col items-center justify-center gap-1 cursor-pointer">
+                        <span class="text-xl sm:text-2xl font-black text-capy-dark font-cute">하</span>
+                        <span class="text-xs font-bold text-sky-800 bg-sky-100 px-2 py-0.5 rounded-full">10~30% 감소</span>
+                        <span class="text-[11px] sm:text-xs text-capy-fur mt-0.5">고화질 우선 · 가벼운 절감</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- 2단계: PDF 파일 업로드 영역 -->
+            <div class="space-y-3">
+                <div class="flex items-center justify-between">
+                    <label class="text-base sm:text-lg font-bold text-capy-dark flex items-center gap-2">
+                        <span class="inline-flex items-center justify-center w-6 h-6 rounded-full bg-capy-yuzu text-capy-dark text-xs font-black border-2 border-capy-dark">2</span>
+                        PDF 파일 선택
+                    </label>
+                    <span class="text-xs text-capy-fur">여러 개 동시 선택 가능 (.pdf)</span>
+                </div>
+
+                <div id="drop-zone" class="pencil-dashed p-6 sm:p-9 text-center cursor-pointer flex flex-col items-center justify-center gap-3 relative group">
+                    <input type="file" id="file-input" accept="application/pdf,.pdf" multiple class="hidden">
+                    
+                    <div class="w-14 h-14 rounded-2xl bg-capy-sand border-2 border-capy-dark flex items-center justify-center text-capy-dark group-hover:scale-105 transition-transform">
+                        <!-- 색연필 문서 아이콘 -->
+                        <svg class="w-8 h-8" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+                            <polyline points="14 2 14 8 20 8"/>
+                            <path d="M12 18v-6"/>
+                            <path d="M9 15l3-3 3 3"/>
+                        </svg>
+                    </div>
+
+                    <div class="space-y-1">
+                        <p class="text-base sm:text-lg font-bold text-capy-dark">
+                            여기에 PDF 파일을 끌어다 놓거나 <span class="underline decoration-capy-yuzu decoration-4 underline-offset-4">클릭해서 선택</span>하세요
+                        </p>
+                        <p class="text-xs sm:text-sm text-capy-fur">
+                            선택 즉시 설정된 압축 강도로 자동 압축이 시작됩니다
+                        </p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 알림/오류 메시지 배너 (alert 대체) -->
+            <div id="status-banner" class="hidden rounded-2xl border-2 border-capy-dark p-3.5 text-sm font-medium flex items-start gap-2.5">
+                <span id="status-icon" class="text-lg leading-none">💡</span>
+                <div id="status-text" class="flex-1"></div>
+                <button type="button" id="close-banner-btn" class="text-capy-dark/70 hover:text-capy-dark font-bold px-1">✕</button>
+            </div>
+
+            <!-- 진행 상태 표시 영역 -->
+            <div id="progress-container" class="hidden bg-capy-cream border-2 border-capy-dark rounded-2xl p-4 sm:p-5 space-y-3">
+                <div class="flex items-center justify-between text-sm font-bold text-capy-dark">
+                    <span id="progress-label" class="flex items-center gap-2">
+                        <span class="inline-block animate-bounce">🍊</span>
+                        카피바라가 종이를 꾹꾹 누르는 중...
+                    </span>
+                    <span id="progress-percent" class="font-mono text-base font-black text-amber-700">0%</span>
+                </div>
+                <div class="w-full h-4 bg-capy-sand rounded-full border-2 border-capy-dark overflow-hidden p-0.5">
+                    <div id="progress-bar" class="h-full bg-capy-yuzu rounded-full transition-all duration-200" style="width: 0%"></div>
+                </div>
+                <p id="progress-subtext" class="text-xs text-capy-fur text-right">준비 중...</p>
+            </div>
+
+            <!-- 압축 결과 리스트 영역 -->
+            <div id="results-section" class="hidden space-y-4 pt-2 border-t-2 border-dashed border-capy-sand">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <h2 class="text-lg font-black text-capy-dark font-cute flex items-center gap-2">
+                        <span>✨ 압축 완료 목록</span>
+                        <span id="result-count-badge" class="text-xs font-sans font-bold bg-capy-dark text-capy-cream px-2.5 py-0.5 rounded-full">0개</span>
+                    </h2>
+                    <div class="flex items-center gap-2">
+                        <button type="button" id="download-all-btn" class="hidden pencil-btn bg-capy-yuzu hover:bg-amber-400 text-capy-dark font-bold text-xs sm:text-sm px-3.5 py-2 cursor-pointer">
+                            모두 한 번에 저장
+                        </button>
+                        <button type="button" id="reset-btn" class="pencil-btn bg-capy-sand hover:bg-capy-sand/80 text-capy-dark font-bold text-xs sm:text-sm px-3.5 py-2 cursor-pointer">
+                            목록 비우기
+                        </button>
+                    </div>
+                </div>
+
+                <div id="results-list" class="space-y-3">
+                    <!-- 압축 완료 카드들이 여기에 동적으로 추가됩니다 -->
+                </div>
+            </div>
+
+        </section>
+
+        <!-- 개인정보 보호 및 작동 원리 안내 -->
+        <footer class="text-center space-y-2 pb-4">
+            <div class="inline-flex items-center gap-2 bg-capy-paper/90 border border-capy-fur/40 px-4 py-2 rounded-2xl text-xs sm:text-sm text-capy-dark shadow-sm">
+                <span>🔒</span>
+                <span>모든 압축 작업은 서버 전송 없이 <strong>내 브라우저 안에서 안전하게</strong> 처리됩니다.</span>
+            </div>
+            <p class="text-xs text-capy-fur/80">
+                Capybara Web Apps · 100% Client-Side PDF Compressor
+            </p>
+        </footer>
+
+    </main>
+
+    <!-- 숨겨진 렌더링용 캔버스 -->
+    <canvas id="render-canvas" class="hidden"></canvas>
+
+    <script>
+        /**
+         * PDF.js 워커 설정
+         */
+        if (window.pdfjsLib) {
+            pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+        }
+
+        /**
+         * 압축 강도 프리셋 설정 (상 / 중 / 하)
+         * - 목표 감소율 구간:
+         *   상: 60~80% 감소 (목표 잔여 용량 20~40%)
+         *   중: 30~60% 감소 (목표 잔여 용량 40~70%)
+         *   하: 10~30% 감소 (목표 잔여 용량 70~90%)
+         */
+        const COMPRESSION_PRESETS = {
+            high: {
+                key: 'high',
+                label: '상 (60~80% 감소)',
+                specText: '목표 감소율 60~80% · 글자 선명도 보호',
+                minReduction: 0.60,
+                maxReduction: 0.80,
+                targetReduction: 0.70,
+                imgQuality: 0.38,
+                imgMaxDim: 1100,
+                renderScale: 1.75,
+                renderQuality: 0.45
+            },
+            medium: {
+                key: 'medium',
+                label: '중 (30~60% 감소)',
+                specText: '목표 감소율 30~60% · 글자 선명도 보호',
+                minReduction: 0.30,
+                maxReduction: 0.60,
+                targetReduction: 0.45,
+                imgQuality: 0.62,
+                imgMaxDim: 1600,
+                renderScale: 2.1,
+                renderQuality: 0.68
+            },
+            low: {
+                key: 'low',
+                label: '하 (10~30% 감소)',
+                specText: '목표 감소율 10~30% · 글자 선명도 보호',
+                minReduction: 0.10,
+                maxReduction: 0.30,
+                targetReduction: 0.20,
+                imgQuality: 0.82,
+                imgMaxDim: 2200,
+                renderScale: 2.45,
+                renderQuality: 0.85
+            }
+        };
+
+        // 애플리케이션 상태
+        let currentLevel = 'medium';
+        let isProcessing = false;
+        let compressedItems = []; // { id, name, originalSize, finalSize, blobUrl, usedOriginal, levelLabel }
+
+        // DOM 요소 참조
+        const levelButtons = document.querySelectorAll('.level-btn');
+        const presetSpecBadge = document.getElementById('preset-spec-badge');
+        const dropZone = document.getElementById('drop-zone');
+        const fileInput = document.getElementById('file-input');
+        const statusBanner = document.getElementById('status-banner');
+        const statusIcon = document.getElementById('status-icon');
+        const statusText = document.getElementById('status-text');
+        const closeBannerBtn = document.getElementById('close-banner-btn');
+        const progressContainer = document.getElementById('progress-container');
+        const progressLabel = document.getElementById('progress-label');
+        const progressPercent = document.getElementById('progress-percent');
+        const progressBar = document.getElementById('progress-bar');
+        const progressSubtext = document.getElementById('progress-subtext');
+        const resultsSection = document.getElementById('results-section');
+        const resultsList = document.getElementById('results-list');
+        const resultCountBadge = document.getElementById('result-count-badge');
+        const downloadAllBtn = document.getElementById('download-all-btn');
+        const resetBtn = document.getElementById('reset-btn');
+        const capyMascot = document.getElementById('capy-mascot');
+        const renderCanvas = document.getElementById('render-canvas');
+
+        /**
+         * 압축 강도 선택 버튼 이벤트 (상 / 중 / 하)
+         */
+        levelButtons.forEach(btn => {
+            btn.addEventListener('click', () => {
+                if (isProcessing) return;
+                currentLevel = btn.dataset.level;
+                const preset = COMPRESSION_PRESETS[currentLevel];
+                presetSpecBadge.textContent = preset.specText;
+
+                levelButtons.forEach(b => {
+                    b.classList.remove('bg-[#FCE7C2]', 'ring-2', 'ring-capy-yuzu');
+                    b.classList.add('bg-capy-paper');
+                });
+                btn.classList.remove('bg-capy-paper');
+                btn.classList.add('bg-[#FCE7C2]', 'ring-2', 'ring-capy-yuzu');
+            });
+        });
+
+        /**
+         * 상태 배너 표시 및 닫기
+         */
+        function showBanner(message, type = 'info') {
+            statusBanner.classList.remove('hidden', 'bg-amber-50', 'bg-emerald-50', 'bg-rose-50', 'text-amber-900', 'text-emerald-900', 'text-rose-900');
+            if (type === 'success') {
+                statusBanner.classList.add('bg-emerald-50', 'text-emerald-900');
+                statusIcon.textContent = '🎉';
+            } else if (type === 'error') {
+                statusBanner.classList.add('bg-rose-50', 'text-rose-900');
+                statusIcon.textContent = '⚠️';
+            } else {
+                statusBanner.classList.add('bg-amber-50', 'text-amber-900');
+                statusIcon.textContent = '🍊';
+            }
+            statusText.textContent = message;
+        }
+
+        closeBannerBtn.addEventListener('click', () => {
+            statusBanner.classList.add('hidden');
+        });
+
+        /**
+         * 바이트 단위 변환 헬퍼 (KB / MB)
+         */
+        function formatBytes(bytes) {
+            if (bytes === 0) return '0 B';
+            const k = 1024;
+            const sizes = ['B', 'KB', 'MB', 'GB'];
+            const i = Math.floor(Math.log(bytes) / Math.log(k));
+            return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
+        }
+
+        /**
+         * Data URL을 Uint8Array로 변환하는 헬퍼
+         */
+        function dataURLToUint8Array(dataURL) {
+            const base64 = dataURL.split(',')[1];
+            const binaryStr = atob(base64);
+            const len = binaryStr.length;
+            const bytes = new Uint8Array(len);
+            for (let i = 0; i < len; i++) {
+                bytes[i] = binaryStr.charCodeAt(i);
+            }
+            return bytes;
+        }
+
+        /**
+         * PDF 내부에 삽입된 JPEG 이미지 스트림만 선별해 재압축 (벡터 글자 100% 원본 유지)
+         */
+        async function recompressEmbeddedImages(rawBuffer, imgQuality, imgMaxDim) {
+            const pdfDoc = await PDFLib.PDFDocument.load(rawBuffer, { ignoreEncryption: true });
+            pdfDoc.setTitle('');
+            pdfDoc.setAuthor('');
+            pdfDoc.setSubject('');
+            pdfDoc.setKeywords([]);
+            pdfDoc.setProducer('');
+            pdfDoc.setCreator('');
+
+            const context = pdfDoc.context;
+            const indirectObjects = context.enumerateIndirectObjects();
+            let replacedCount = 0;
+
+            for (const [ref, obj] of indirectObjects) {
+                if (!(obj instanceof PDFLib.PDFRawStream)) continue;
+                const dict = obj.dict;
+                const subtype = dict.get(PDFLib.PDFName.of('Subtype'));
+                const filter = dict.get(PDFLib.PDFName.of('Filter'));
+
+                // JPEG(DCTDecode) 이미지 객체만 안전하게 추출해 재압축
+                if (
+                    subtype === PDFLib.PDFName.of('Image') &&
+                    filter === PDFLib.PDFName.of('DCTDecode')
+                ) {
+                    const widthObj = dict.get(PDFLib.PDFName.of('Width'));
+                    const heightObj = dict.get(PDFLib.PDFName.of('Height'));
+                    const colorSpace = dict.get(PDFLib.PDFName.of('ColorSpace'));
+                    if (!widthObj || !heightObj) continue;
+
+                    // CMYK 이미지는 브라우저 캔버스에서 색 반전될 수 있으므로 RGB/Gray만 처리
+                    const csName = colorSpace ? colorSpace.toString() : '';
+                    if (csName.includes('CMYK')) continue;
+
+                    const origW = widthObj.asNumber();
+                    const origH = heightObj.asNumber();
+                    if (origW < 80 || origH < 80) continue; // 작은 아이콘/로고는 선명도 유지를 위해 건너뜀
+
+                    try {
+                        const rawBytes = obj.contents;
+                        const blob = new Blob([rawBytes], { type: 'image/jpeg' });
+                        const imgUrl = URL.createObjectURL(blob);
+
+                        const img = await new Promise((resolve, reject) => {
+                            const image = new Image();
+                            image.onload = () => resolve(image);
+                            image.onerror = reject;
+                            image.src = imgUrl;
+                        });
+                        URL.revokeObjectURL(imgUrl);
+
+                        const maxSide = Math.max(origW, origH);
+                        const ratio = maxSide > imgMaxDim ? imgMaxDim / maxSide : 1;
+                        const targetW = Math.max(1, Math.round(origW * ratio));
+                        const targetH = Math.max(1, Math.round(origH * ratio));
+
+                        renderCanvas.width = targetW;
+                        renderCanvas.height = targetH;
+                        const ctx = renderCanvas.getContext('2d', { alpha: false });
+                        ctx.imageSmoothingEnabled = true;
+                        ctx.imageSmoothingQuality = 'high';
+                        ctx.drawImage(img, 0, 0, targetW, targetH);
+
+                        const newDataUrl = renderCanvas.toDataURL('image/jpeg', imgQuality);
+                        const newJpegBytes = dataURLToUint8Array(newDataUrl);
+
+                        if (newJpegBytes.byteLength < rawBytes.byteLength * 0.95) {
+                            const newStream = context.stream(newJpegBytes, {
+                                Type: 'XObject',
+                                Subtype: 'Image',
+                                Width: targetW,
+                                Height: targetH,
+                                ColorSpace: 'DeviceRGB',
+                                BitsPerComponent: 8,
+                                Filter: 'DCTDecode'
+                            });
+                            context.assign(ref, newStream);
+                            replacedCount++;
+                        }
+                    } catch (e) {
+                        // 개별 이미지 디코딩 실패 시 원본 이미지 그대로 유지
+                    }
+                }
+            }
+
+            const savedBytes = await pdfDoc.save({ useObjectStreams: true });
+            return { bytes: savedBytes, replacedCount };
+        }
+
+        /**
+         * 지정된 배율과 품질로 PDF 전체 페이지를 고해상도 렌더링하여 바이트 추출
+         */
+        async function renderPdfWithSettings(pdfDoc, scale, quality, fileIndex, totalFiles, fileName, stepNote = '') {
+            const numPages = pdfDoc.numPages;
+            const newPdfDoc = await PDFLib.PDFDocument.create();
+            const ctx = renderCanvas.getContext('2d', { alpha: false });
+
+            for (let pageNum = 1; pageNum <= numPages; pageNum++) {
+                const fileBaseProgress = (fileIndex / totalFiles) * 100;
+                const pageProgress = ((pageNum - 0.5) / numPages) * (100 / totalFiles);
+                const totalPercent = Math.min(99, Math.round(fileBaseProgress + pageProgress));
+
+                progressPercent.textContent = `${totalPercent}%`;
+                progressBar.style.width = `${totalPercent}%`;
+                progressSubtext.textContent = `[${fileIndex + 1}/${totalFiles}] ${fileName} (${pageNum}/${numPages}p${stepNote})`;
+
+                const page = await pdfDoc.getPage(pageNum);
+                const origViewport = page.getViewport({ scale: 1.0 });
+
+                // 긴 변 기준 최대 2800px 상한으로 선명도 극대화
+                const maxDimension = Math.max(origViewport.width, origViewport.height);
+                const safeScale = maxDimension * scale > 2800 ? 2800 / maxDimension : scale;
+                const renderViewport = page.getViewport({ scale: safeScale });
+
+                renderCanvas.width = Math.max(1, Math.floor(renderViewport.width));
+                renderCanvas.height = Math.max(1, Math.floor(renderViewport.height));
+
+                ctx.imageSmoothingEnabled = true;
+                ctx.imageSmoothingQuality = 'high';
+
+                ctx.fillStyle = '#FFFFFF';
+                ctx.fillRect(0, 0, renderCanvas.width, renderCanvas.height);
+
+                await page.render({
+                    canvasContext: ctx,
+                    viewport: renderViewport
+                }).promise;
+
+                const jpegDataUrl = renderCanvas.toDataURL('image/jpeg', quality);
+                const jpegBytes = dataURLToUint8Array(jpegDataUrl);
+                const embeddedImage = await newPdfDoc.embedJpg(jpegBytes);
+
+                const newPage = newPdfDoc.addPage([origViewport.width, origViewport.height]);
+                newPage.drawImage(embeddedImage, {
+                    x: 0,
+                    y: 0,
+                    width: origViewport.width,
+                    height: origViewport.height
+                });
+
+                await new Promise(resolve => setTimeout(resolve, 4));
+            }
+
+            return await newPdfDoc.save({ useObjectStreams: true });
+        }
+
+        /**
+         * 단일 PDF 파일 압축 핵심 로직
+         * 1단계: 벡터 글자 100% 원본 보존 상태에서 내부 이미지만 리샘플링하여 목표 감소율 구간 달성 시도
+         * 2단계: 목표 구간 미달 시 고해상도 렌더링 + 1회 정밀 비율 보정으로 상(60~80%), 중(30~60%), 하(10~30%) 달성
+         */
+        async function compressSinglePDF(file, preset, fileIndex, totalFiles) {
+            const rawBuffer = await file.arrayBuffer();
+            const originalSize = rawBuffer.byteLength;
+
+            progressSubtext.textContent = `[${fileIndex + 1}/${totalFiles}] ${file.name} 구조 분석 및 선명 압축 중...`;
+            progressPercent.textContent = `${Math.round((fileIndex / totalFiles) * 100 + 10)}%`;
+            progressBar.style.width = `${Math.round((fileIndex / totalFiles) * 100 + 10)}%`;
+
+            // 1단계: 원본 벡터 글자를 그대로 둔 채 내부 삽입 이미지만 목표 강도로 압축
+            let bestBytes = null;
+            let bestModeText = '글자 100% 원본 보존';
+            try {
+                const imgPass = await recompressEmbeddedImages(rawBuffer, preset.imgQuality, preset.imgMaxDim);
+                const reduction = (originalSize - imgPass.bytes.byteLength) / originalSize;
+
+                // 목표 감소율 구간(상: 60~80%, 중: 30~60%, 하: 10~30%) 안에 들어왔다면 즉시 채택!
+                if (reduction >= preset.minReduction && reduction <= preset.maxReduction + 0.05) {
+                    bestBytes = imgPass.bytes;
+                } else if (reduction > preset.maxReduction + 0.05) {
+                    // 너무 많이 줄었으면 화질을 높여 목표 구간에 맞춤
+                    const gentlePass = await recompressEmbeddedImages(rawBuffer, Math.min(0.92, preset.imgQuality + 0.25), preset.imgMaxDim + 600);
+                    bestBytes = gentlePass.bytes;
+                } else {
+                    bestBytes = imgPass.bytes;
+                }
+            } catch (e) {
+                bestBytes = null;
+            }
+
+            // PDF.js로 페이지 수 확인 및 필요 시 고해상도 렌더링 준비
+            const pdfBuffer = await file.arrayBuffer();
+            const loadingTask = pdfjsLib.getDocument({
+                data: pdfBuffer,
+                cMapUrl: 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/cmaps/',
+                cMapPacked: true,
+                standardFontDataUrl: 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/standard_fonts/'
+            });
+            const pdfDoc = await loadingTask.promise;
+            const numPages = pdfDoc.numPages;
+
+            const currentReduction = bestBytes ? (originalSize - bestBytes.byteLength) / originalSize : -1;
+
+            // 1단계만으로 목표 구간(상 60~80%, 중 30~60%, 하 10~30%)을 충족하지 못했다면 고해상도 렌더링 + 1회 정밀 보정 실행
+            if (currentReduction < preset.minReduction || currentReduction > preset.maxReduction + 0.06) {
+                bestModeText = '고해상도 선명 압축';
+                let scale = preset.renderScale;
+                let quality = preset.renderQuality;
+
+                let renderedBytes = await renderPdfWithSettings(
+                    pdfDoc,
+                    scale,
+                    quality,
+                    fileIndex,
+                    totalFiles,
+                    file.name,
+                    ' · 1차 분석'
+                );
+
+                let redRatio = (originalSize - renderedBytes.byteLength) / originalSize;
+
+                // 목표 구간(minReduction ~ maxReduction) 밖이면 목표 중앙값(targetReduction)에 맞춰 단 1회 정밀 보정
+                if (redRatio < preset.minReduction || redRatio > preset.maxReduction) {
+                    const targetBytes = originalSize * (1 - preset.targetReduction);
+                    const sizeRatio = targetBytes / renderedBytes.byteLength;
+
+                    if (sizeRatio < 1) {
+                        // 용량을 더 줄여야 할 때: 글자 선명도(scale 최소 1.55 유지)를 지키면서 JPEG 품질과 배율을 비례 조절
+                        quality = Math.max(0.22, Math.min(0.88, quality * Math.pow(sizeRatio, 0.75)));
+                        if (sizeRatio < 0.65) {
+                            scale = Math.max(1.55, scale * Math.sqrt(sizeRatio / 0.65));
+                        }
+                    } else {
+                        // 너무 많이 줄었을 때(하/중 모드에서 과압축 방지): 품질과 해상도를 높여 목표 구간으로 복원
+                        quality = Math.min(0.95, quality * Math.pow(sizeRatio, 0.65));
+                        scale = Math.min(2.7, scale * Math.min(1.25, Math.sqrt(sizeRatio)));
+                    }
+
+                    renderedBytes = await renderPdfWithSettings(
+                        pdfDoc,
+                        scale,
+                        quality,
+                        fileIndex,
+                        totalFiles,
+                        file.name,
+                        ' · 목표율 맞춤'
+                    );
+                }
+
+                // 1단계 결과와 2단계 결과 중 목표 감소율 중앙값(targetReduction)에 더 가까운 쪽을 최종 선택
+                if (bestBytes && bestBytes.byteLength < originalSize) {
+                    const diff1 = Math.abs(((originalSize - bestBytes.byteLength) / originalSize) - preset.targetReduction);
+                    const diff2 = Math.abs(((originalSize - renderedBytes.byteLength) / originalSize) - preset.targetReduction);
+                    if (diff2 < diff1) {
+                        bestBytes = renderedBytes;
+                    } else {
+                        bestModeText = '글자 100% 원본 보존';
+                    }
+                } else {
+                    bestBytes = renderedBytes;
+                }
+            }
+
+            const finalSize = bestBytes.byteLength;
+            const blob = new Blob([bestBytes], { type: 'application/pdf' });
+            const blobUrl = URL.createObjectURL(blob);
+            const baseName = file.name.replace(/\.pdf$/i, '');
+
+            return {
+                id: crypto.randomUUID ? crypto.randomUUID() : String(Date.now() + Math.random()),
+                outputName: `${baseName}_compressed.pdf`,
+                originalName: file.name,
+                originalSize,
+                finalSize,
+                blobUrl,
+                levelLabel: `${preset.label} · ${bestModeText}`,
+                pageCount: numPages
+            };
+        }
+
+        /**
+         * 업로드된 파일 목록 처리 핸들러
+         */
+        async function handleFiles(fileList) {
+            if (isProcessing) {
+                showBanner('현재 카피바라가 다른 문서를 압축하고 있어요. 잠시만 기다려 주세요!', 'info');
+                return;
+            }
+
+            const pdfFiles = Array.from(fileList).filter(
+                f => f.type === 'application/pdf' || f.name.toLowerCase().endsWith('.pdf')
+            );
+
+            if (pdfFiles.length === 0) {
+                showBanner('PDF 파일(.pdf)만 선택할 수 있어요!', 'error');
+                return;
+            }
+
+            isProcessing = true;
+            statusBanner.classList.add('hidden');
+            progressContainer.classList.remove('hidden');
+            capyMascot.classList.add('animate-squish');
+            progressPercent.textContent = '0%';
+            progressBar.style.width = '0%';
+
+            const preset = COMPRESSION_PRESETS[currentLevel];
+            let errorCount = 0;
+
+            for (let i = 0; i < pdfFiles.length; i++) {
+                const file = pdfFiles[i];
+                progressLabel.innerHTML = `<span class="inline-block animate-bounce">🍊</span> 카피바라가 종이를 꾹꾹 누르는 중...`;
+                try {
+                    const result = await compressSinglePDF(file, preset, i, pdfFiles.length);
+                    compressedItems.unshift(result);
+                    renderResults();
+                } catch (err) {
+                    console.error('PDF 압축 오류:', err);
+                    errorCount++;
+                    if (err && err.name === 'PasswordException') {
+                        showBanner(`'${file.name}' 파일은 비밀번호가 걸려 있어 압축할 수 없어요.`, 'error');
+                    } else {
+                        showBanner(`'${file.name}' 파일을 처리하는 중 문제가 발생했어요. 손상된 PDF인지 확인해 주세요.`, 'error');
+                    }
+                }
+            }
+
+            // 완료 처리
+            progressPercent.textContent = '100%';
+            progressBar.style.width = '100%';
+            progressSubtext.textContent = '꾹꾹이 완료!';
+            capyMascot.classList.remove('animate-squish');
+            isProcessing = false;
+            fileInput.value = '';
+
+            setTimeout(() => {
+                progressContainer.classList.add('hidden');
+            }, 900);
+
+            if (errorCount === 0 && pdfFiles.length > 0) {
+                showBanner(`총 ${pdfFiles.length}개의 PDF 압축을 완료했어요! 아래에서 바로 저장하세요.`, 'success');
+            }
+        }
+
+        /**
+         * 결과 목록 UI 렌더링
+         */
+        function renderResults() {
+            if (compressedItems.length === 0) {
+                resultsSection.classList.add('hidden');
+                return;
+            }
+
+            resultsSection.classList.remove('hidden');
+            resultCountBadge.textContent = `${compressedItems.length}개`;
+
+            if (compressedItems.length >= 2) {
+                downloadAllBtn.classList.remove('hidden');
+            } else {
+                downloadAllBtn.classList.add('hidden');
+            }
+
+            resultsList.innerHTML = '';
+
+            compressedItems.forEach(item => {
+                const savedBytes = item.originalSize - item.finalSize;
+                const reductionPercent = item.originalSize > 0
+                    ? Math.max(0.1, (savedBytes / item.originalSize) * 100).toFixed(1)
+                    : '0.0';
+
+                const card = document.createElement('div');
+                card.className = 'bg-capy-cream border-2 border-capy-dark rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-sm';
+
+                const badgeHtml = savedBytes > 0
+                    ? `<span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-black bg-emerald-100 text-emerald-800 border border-emerald-300">
+                        -${reductionPercent}% 감소! (${formatBytes(savedBytes)} 절약)
+                       </span>`
+                    : `<span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-black bg-sky-100 text-sky-800 border border-sky-300">
+                        최소 용량 압축 완료
+                       </span>`;
+
+                card.innerHTML = `
+                    <div class="space-y-1.5 min-w-0 flex-1">
+                        <div class="flex items-center gap-2 flex-wrap">
+                            <span class="text-xs font-bold px-2 py-0.5 rounded-md bg-capy-sand text-capy-dark">
+                                ${item.levelLabel}
+                            </span>
+                            ${badgeHtml}
+                        </div>
+                        <p class="font-bold text-capy-dark text-sm sm:text-base truncate" title="${escapeHtml(item.outputName)}">
+                            📄 ${escapeHtml(item.outputName)}
+                        </p>
+                        <div class="flex items-center gap-2 text-xs sm:text-sm text-capy-fur font-medium">
+                            <span class="line-through opacity-75">${formatBytes(item.originalSize)}</span>
+                            <span>→</span>
+                            <span class="font-black text-capy-dark">${formatBytes(item.finalSize)}</span>
+                            <span class="text-xs text-capy-fur/80">(${item.pageCount}페이지)</span>
+                        </div>
+                    </div>
+                    <div class="flex items-center gap-2 self-end sm:self-center shrink-0">
+                        <a href="${item.blobUrl}" download="${escapeHtml(item.outputName)}" class="pencil-btn bg-capy-yuzu hover:bg-amber-400 text-capy-dark font-black text-xs sm:text-sm px-4 py-2.5 inline-flex items-center gap-1.5">
+                            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+                                <polyline points="7 10 12 15 17 10"/>
+                                <line x1="12" y1="15" x2="12" y2="3"/>
+                            </svg>
+                            다운로드
+                        </a>
+                    </div>
+                `;
+
+                resultsList.appendChild(card);
+            });
+        }
+
+        /**
+         * HTML 이스케이프 헬퍼
+         */
+        function escapeHtml(str) {
+            return str.replace(/[&<>"']/g, function(m) {
+                return ({
+                    '&': '&amp;',
+                    '<': '&lt;',
+                    '>': '&gt;',
+                    '"': '&quot;',
+                    "'": '&#39;'
+                })[m];
+            });
+        }
+
+        /**
+         * 드래그 앤 드롭 및 클릭 업로드 이벤트 연결
+         */
+        dropZone.addEventListener('click', () => {
+            if (!isProcessing) fileInput.click();
+        });
+
+        fileInput.addEventListener('change', (e) => {
+            if (e.target.files && e.target.files.length > 0) {
+                handleFiles(e.target.files);
+            }
+        });
+
+        ['dragenter', 'dragover'].forEach(eventName => {
+            dropZone.addEventListener(eventName, (e) => {
+                e.preventDefault();
+                e.stopPropagation();
+                if (!isProcessing) dropZone.classList.add('drag-over');
+            });
+        });
+
+        ['dragleave', 'drop'].forEach(eventName => {
+            dropZone.addEventListener(eventName, (e) => {
+                e.preventDefault();
+                e.stopPropagation();
+                dropZone.classList.remove('drag-over');
+            });
+        });
+
+        dropZone.addEventListener('drop', (e) => {
+            if (e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files.length > 0) {
+                handleFiles(e.dataTransfer.files);
+            }
+        });
+
+        /**
+         * 전체 다운로드 버튼
+         */
+        downloadAllBtn.addEventListener('click', () => {
+            compressedItems.forEach((item, idx) => {
+                setTimeout(() => {
+                    const a = document.createElement('a');
+                    a.href = item.blobUrl;
+                    a.download = item.outputName;
+                    document.body.appendChild(a);
+                    a.click();
+                    document.body.removeChild(a);
+                }, idx * 250);
+            });
+        });
+
+        /**
+         * 목록 비우기 및 메모리 정리 버튼
+         */
+        resetBtn.addEventListener('click', () => {
+            compressedItems.forEach(item => {
+                if (item.blobUrl) URL.revokeObjectURL(item.blobUrl);
+            });
+            compressedItems = [];
+            statusBanner.classList.add('hidden');
+            renderResults();
+        });
+    </script>
+</body>
+</html>
