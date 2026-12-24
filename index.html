@@ -127,7 +127,7 @@
     <div class="flex items-center justify-between mb-4">
       <h3 class="text-base sm:text-lg font-bold text-stone-800 flex items-center gap-2">
         <span>등록된 웹앱</span>
-        <span id="appCountBadge" class="text-xs font-bold px-2.5 py-0.5 rounded-full bg-amber-600 text-white">2</span>
+        <span id="appCountBadge" class="text-xs font-bold px-2.5 py-0.5 rounded-full bg-amber-600 text-white">3</span>
       </h3>
       <span class="text-xs text-stone-500">카드를 클릭하면 해당 앱으로 이동합니다</span>
     </div>
@@ -197,8 +197,8 @@
     /**
      * ============================================================
      * [여기에 새 웹앱을 추가하세요!]
-     * - folder: 깃허브 저장소에 만든 폴더 경로 (예: './capy_pdfscaler/')
-     * - iconType: 'split-capy' | 'pdf-capy' | 'tangerine'
+     * - folder: 깃허브 저장소에 만든 폴더 경로 (예: './capy_minigames/')
+     * - iconType: 'split-capy' | 'pdf-capy' | 'game-capy' | 'tangerine'
      * ============================================================
      */
     const APPS = [
@@ -215,6 +215,13 @@
         tag: 'PDF 용량 절감 · 상/중/하',
         description: '서버 전송 없이 브라우저에서 PDF 용량을 상(60~80%), 중(30~60%), 하(10~30%) 강도로 선명하게 줄여줍니다.',
         iconType: 'pdf-capy'
+      },
+      {
+        title: 'Capy minigames',
+        folder: './capy_minigames/',
+        tag: '오목 · 카피바라 배구 · 멀티',
+        description: 'AI(상/중/하) 대전은 물론 랜덤매칭과 대기실 1:1 대결 신청으로 오목과 카피바라 배구를 즐기는 멀티 미니게임 아케이드입니다.',
+        iconType: 'game-capy'
       }
       // 새 앱을 추가할 때는 위 블록을 복사해 쉼표(,) 뒤에 붙여넣으세요!
     ];
@@ -246,26 +253,40 @@
         return `
           <svg viewBox="0 0 64 64" class="w-full h-full" xmlns="http://www.w3.org/2000/svg">
             <rect width="64" height="64" fill="#fef3c7"/>
-            <!-- 눌리는 종이 뭉치 -->
             <rect x="11" y="49" width="42" height="7" rx="2.5" fill="#ffffff" stroke="#4a2c18" stroke-width="2.2"/>
             <line x1="15" y1="52.5" x2="49" y2="52.5" stroke="#d97706" stroke-width="1.5" stroke-dasharray="3 2"/>
-            <!-- 압축 화살표 -->
             <path d="M7 46 L11 49 M57 46 L53 49" stroke="#f97316" stroke-width="2.2" stroke-linecap="round"/>
-            <!-- 귀 -->
             <ellipse cx="18" cy="21" rx="4.5" ry="5.5" fill="#9a5b32" stroke="#4a2c18" stroke-width="2.2"/>
             <ellipse cx="46" cy="21" rx="4.5" ry="5.5" fill="#9a5b32" stroke="#4a2c18" stroke-width="2.2"/>
-            <!-- 종이를 꾹 누르는 카피바라 얼굴 -->
             <rect x="13" y="19" width="38" height="29" rx="14" fill="#c88a55" stroke="#4a2c18" stroke-width="2.4"/>
-            <!-- 머리 위 유자 -->
             <circle cx="32" cy="12" r="6.5" fill="#f97316" stroke="#4a2c18" stroke-width="2"/>
             <path d="M32 6 C34 3, 38 4, 37 7 C35 8, 33 7, 32 6 Z" fill="#22c55e" stroke="#4a2c18" stroke-width="1.5"/>
-            <!-- 실눈 & 볼터치 & 코 -->
             <path d="M20 31 Q23 33.5 26 31" fill="none" stroke="#3b2110" stroke-width="2.2" stroke-linecap="round"/>
             <path d="M38 31 Q41 33.5 44 31" fill="none" stroke="#3b2110" stroke-width="2.2" stroke-linecap="round"/>
             <ellipse cx="18" cy="36" rx="2.8" ry="1.8" fill="#f4978e" opacity="0.8"/>
             <ellipse cx="46" cy="36" rx="2.8" ry="1.8" fill="#f4978e" opacity="0.8"/>
             <ellipse cx="32" cy="36" rx="5.5" ry="3.8" fill="#9a5b32"/>
             <path d="M29.5 39.5 Q32 42 34.5 39.5" fill="none" stroke="#4a2c18" stroke-width="1.8" stroke-linecap="round"/>
+          </svg>`;
+      }
+      if (type === 'game-capy') {
+        return `
+          <svg viewBox="0 0 64 64" class="w-full h-full" xmlns="http://www.w3.org/2000/svg">
+            <rect width="64" height="64" fill="#fef3c7"/>
+            <ellipse cx="16" cy="22" rx="5" ry="6" fill="#9a5b32" stroke="#4a2c18" stroke-width="2.3"/>
+            <ellipse cx="48" cy="22" rx="5" ry="6" fill="#9a5b32" stroke="#4a2c18" stroke-width="2.3"/>
+            <rect x="11" y="19" width="42" height="30" rx="14" fill="#d39660" stroke="#4a2c18" stroke-width="2.4"/>
+            <circle cx="32" cy="12" r="6.8" fill="#f97316" stroke="#4a2c18" stroke-width="2.1"/>
+            <path d="M32 6 C34 3, 38 4, 37 7 C35 8, 33 7, 32 6 Z" fill="#22c55e" stroke="#4a2c18" stroke-width="1.5"/>
+            <ellipse cx="22" cy="32" rx="2.3" ry="2.7" fill="#3b2110"/>
+            <ellipse cx="42" cy="32" rx="2.3" ry="2.7" fill="#3b2110"/>
+            <ellipse cx="17" cy="37" rx="3" ry="1.8" fill="#f4978e" opacity="0.8"/>
+            <ellipse cx="47" cy="37" rx="3" ry="1.8" fill="#f4978e" opacity="0.8"/>
+            <ellipse cx="32" cy="37" rx="6" ry="4" fill="#9a5b32"/>
+            <rect x="18" y="46" width="28" height="13" rx="6.5" fill="#44403c" stroke="#292524" stroke-width="2"/>
+            <path d="M23 52.5 H28 M25.5 50 V55" stroke="#fef3c7" stroke-width="1.9" stroke-linecap="round"/>
+            <circle cx="38" cy="51.5" r="1.6" fill="#f97316"/>
+            <circle cx="41.5" cy="53.5" r="1.6" fill="#22c55e"/>
           </svg>`;
       }
       return `
