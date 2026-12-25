@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Capy Español Voca | 스페인어 4,000단어 암기장</title>
+  <meta name="theme-color" content="#fef3c7" />
+  <meta name="description" content="기초 2,000 · 중급 1,000 · 고급 1,000 스페인어-영어 단어장. SM-2 간격 반복, 명사 성별 특훈, 4지선다 퀴즈, 악센트 받아쓰기." />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23fef3c7'/%3E%3Cellipse cx='16' cy='26' rx='5' ry='6' fill='%239a5b32' stroke='%234a2c18' stroke-width='2.3'/%3E%3Cellipse cx='48' cy='26' rx='5' ry='6' fill='%239a5b32' stroke='%234a2c18' stroke-width='2.3'/%3E%3Crect x='11' y='23' width='42' height='32' rx='15' fill='%23d39660' stroke='%234a2c18' stroke-width='2.4'/%3E%3Cellipse cx='32' cy='20' rx='17' ry='5.5' fill='%23dc2626' stroke='%234a2c18' stroke-width='2.2'/%3E%3Ccircle cx='32' cy='12' r='6' fill='%23f97316' stroke='%234a2c18' stroke-width='2'/%3E%3Cellipse cx='22' cy='37' rx='2.3' ry='2.7' fill='%233b2110'/%3E%3Cellipse cx='42' cy='37' rx='2.3' ry='2.7' fill='%233b2110'/%3E%3Cellipse cx='32' cy='42' rx='6' ry='4.2' fill='%239a5b32'/%3E%3Cpath d='M29 46 Q32 49 35 46' fill='none' stroke='%234a2c18' stroke-width='2' stroke-linecap='round'/%3E%3C/svg%3E" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./css/style.css" />
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- 상단 헤더 -->
+  <header class="bg-white/90 backdrop-blur-md border-b border-amber-200/80 sticky top-0 z-30">
+    <div class="max-w-5xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <a href="../" title="Capy Apps 홈으로"
+          class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-amber-50 hover:bg-amber-100 border border-amber-200 text-xs font-bold text-amber-900 shrink-0 transition">
+          <span>←</span>
+          <span class="hidden sm:inline">Capy Apps</span>
+        </a>
+        <div class="w-9 h-9 rounded-2xl bg-amber-100 border-2 border-amber-400 flex items-center justify-center shrink-0">
+          <svg viewBox="0 0 64 64" class="w-full h-full" xmlns="http://www.w3.org/2000/svg">
+            <ellipse cx="16" cy="26" rx="5" ry="6" fill="#9a5b32" stroke="#4a2c18" stroke-width="2.3"/>
+            <ellipse cx="48" cy="26" rx="5" ry="6" fill="#9a5b32" stroke="#4a2c18" stroke-width="2.3"/>
+            <rect x="11" y="23" width="42" height="32" rx="15" fill="#d39660" stroke="#4a2c18" stroke-width="2.4"/>
+            <ellipse cx="32" cy="20" rx="17" ry="5.5" fill="#dc2626" stroke="#4a2c18" stroke-width="2.1"/>
+            <circle cx="32" cy="12" r="5.8" fill="#f97316" stroke="#4a2c18" stroke-width="2"/>
+            <ellipse cx="22" cy="37" rx="2.3" ry="2.7" fill="#3b2110"/>
+            <ellipse cx="42" cy="37" rx="2.3" ry="2.7" fill="#3b2110"/>
+            <ellipse cx="17" cy="42" rx="3" ry="1.8" fill="#f4978e" opacity="0.8"/>
+            <ellipse cx="47" cy="42" rx="3" ry="1.8" fill="#f4978e" opacity="0.8"/>
+            <ellipse cx="32" cy="42" rx="6" ry="4.2" fill="#9a5b32"/>
+            <path d="M29 46 Q32 49 35 46" fill="none" stroke="#4a2c18" stroke-width="2" stroke-linecap="round"/>
+          </svg>
+        </div>
+        <div class="truncate">
+          <h1 class="font-es text-sm sm:text-base font-extrabold text-stone-900 tracking-tight truncate">Capy Español Voca</h1>
+          <p class="text-[11px] text-stone-500 hidden sm:block">스페인어–영어 4,000단어 집중 암기장</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2 shrink-0">
+        <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-orange-50 border border-orange-200 text-[11px] font-extrabold text-orange-700">
+          🔥 <span id="headerStreak">0일 연속</span>
+        </span>
+        <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-amber-50 border border-amber-200 text-[11px] font-extrabold text-amber-800">
+          🎯 <span id="headerToday">0/20</span>
+        </span>
+      </div>
+    </div>
+
+    <!-- 모드 네비게이션 탭 바 -->
+    <nav aria-label="학습 모드" class="border-t border-amber-100 bg-white/80">
+      <div class="max-w-5xl mx-auto px-4 sm:px-6 py-2 flex items-center gap-1.5 overflow-x-auto no-scrollbar">
+        <button type="button" data-nav-tab="dashboard"
+          class="shrink-0 inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-2xl text-xs font-bold border bg-stone-900 text-white border-stone-900 transition">
+          <span>📊</span><span>대시보드</span>
+        </button>
+        <button type="button" data-nav-tab="flashcard"
+          class="shrink-0 inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-2xl text-xs font-bold border bg-white text-stone-700 border-amber-200/90 hover:bg-amber-50 transition">
+          <span>🃏</span><span>플래시카드</span>
+        </button>
+        <button type="button" data-nav-tab="quiz"
+          class="shrink-0 inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-2xl text-xs font-bold border bg-white text-stone-700 border-amber-200/90 hover:bg-amber-50 transition">
+          <span>⚡</span><span>4지선다 퀴즈</span>
+        </button>
+        <button type="button" data-nav-tab="gender"
+          class="shrink-0 inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-2xl text-xs font-bold border bg-white text-stone-700 border-amber-200/90 hover:bg-amber-50 transition">
+          <span>⚧</span><span>명사 성별 특훈</span>
+        </button>
+        <button type="button" data-nav-tab="typing"
+          class="shrink-0 inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-2xl text-xs font-bold border bg-white text-stone-700 border-amber-200/90 hover:bg-amber-50 transition">
+          <span>⌨️</span><span>받아쓰기</span>
+        </button>
+        <button type="button" data-nav-tab="wordbook"
+          class="shrink-0 inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-2xl text-xs font-bold border bg-white text-stone-700 border-amber-200/90 hover:bg-amber-50 transition">
+          <span>📖</span><span>전체 단어장</span>
+        </button>
+      </div>
+    </nav>
+  </header>
+
+  <!-- 메인 콘텐츠 -->
+  <main id="appMain" class="flex-1 max-w-5xl w-full mx-auto px-4 sm:px-6 py-6 sm:py-8"></main>
+
+  <!-- 푸터 -->
+  <footer class="border-t border-amber-200/60 bg-white/70 py-4 text-center text-xs text-stone-500">
+    <p>Capy Español Voca · 4,000 Spanish–English Verified Words · <a href="../" class="font-bold text-amber-800 hover:underline">Capy Apps</a></p>
+  </footer>
+
+  <!-- 토스트 -->
+  <div id="toast" class="fixed bottom-5 right-5 z-50 hidden bg-stone-900 text-white text-xs sm:text-sm px-4 py-3 rounded-xl shadow-lg">
+    <span id="toastMsg"></span>
+  </div>
+
+  <script type="module" src="./js/app.js"></script>
+</body>
+</html>

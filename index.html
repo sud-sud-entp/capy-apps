@@ -167,12 +167,12 @@
         <div>
           <p class="font-bold text-stone-900 mb-1">2단계. 최상위 <code class="px-1.5 py-0.5 bg-stone-100 rounded text-amber-800">index.html</code>의 <code class="px-1.5 py-0.5 bg-stone-100 rounded">APPS</code> 목록에 추가하기</p>
           <p class="text-xs text-stone-600 mb-2">
-            <code class="px-1.5 py-0.5 bg-stone-100 rounded">category</code>에 <code class="px-1.5 py-0.5 bg-stone-100 rounded">'tools'</code>(유용한 도구) 또는 <code class="px-1.5 py-0.5 bg-stone-100 rounded">'entertainment'</code>(엔터테인먼트)를 지정하면 해당 섹션에 자동 분류됩니다.
+            <code class="px-1.5 py-0.5 bg-stone-100 rounded">category</code>에 <code class="px-1.5 py-0.5 bg-stone-100 rounded">'entertainment'</code>(엔터테인먼트), <code class="px-1.5 py-0.5 bg-stone-100 rounded">'language'</code>(어학), <code class="px-1.5 py-0.5 bg-stone-100 rounded">'tools'</code>(유용한 도구)를 지정하면 해당 섹션에 자동 분류됩니다.
           </p>
           <div class="relative bg-stone-900 text-amber-100 rounded-2xl p-3.5 text-xs font-mono overflow-x-auto">
             <pre id="snippetCode">{
   title: '새 웹앱 이름',
-  category: 'tools', // 'tools' | 'entertainment'
+  category: 'tools', // 'entertainment' | 'language' | 'tools'
   folder: './새앱폴더명/',
   tag: '유틸리티',
   description: '앱에 대한 간단한 설명을 적어주세요.',
@@ -217,6 +217,17 @@
         titleHover: 'group-hover:text-orange-600'
       },
       {
+        id: 'language',
+        name: '어학',
+        emoji: '📚',
+        description: '외국어 단어 암기와 언어 감각을 즐겁게 키워주는 카피바라 어학 학습 앱',
+        badgeClass: 'bg-emerald-600 text-white',
+        tagClass: 'bg-emerald-50 text-emerald-800 border-emerald-200',
+        borderHover: 'hover:border-emerald-400',
+        accentText: 'text-emerald-700',
+        titleHover: 'group-hover:text-emerald-700'
+      },
+      {
         id: 'tools',
         name: '유용한 도구',
         emoji: '🧰',
@@ -232,9 +243,9 @@
     /**
      * ============================================================
      * [여기에 새 웹앱을 추가하세요!]
-     * - category: 'tools' (유용한 도구) | 'entertainment' (엔터테인먼트)
+     * - category: 'entertainment' (엔터테인먼트) | 'language' (어학) | 'tools' (유용한 도구)
      * - folder: 깃허브 저장소에 만든 폴더 경로 (예: './capy_minigames/')
-     * - iconType: 'split-capy' | 'pdf-capy' | 'game-capy' | 'tangerine'
+     * - iconType: 'split-capy' | 'pdf-capy' | 'game-capy' | 'espanol-capy' | 'tangerine'
      * ============================================================
      */
     const APPS = [
@@ -261,6 +272,14 @@
         tag: '오목 · 카피바라 배구 · 멀티',
         description: 'AI(상/중/하) 대전은 물론 랜덤매칭과 대기실 1:1 대결 신청으로 오목과 카피바라 배구를 즐기는 멀티 미니게임 아케이드입니다.',
         iconType: 'game-capy'
+      },
+      {
+        title: 'Capy Español Voca',
+        category: 'language',
+        folder: './capy_espanol_voca/',
+        tag: '스페인어 4,000 · SRS · 성별 특훈',
+        description: '기초 2,000 · 중급 1,000 · 고급 1,000 스페인어–영어 단어장! SM-2 플래시카드, 4지선다 퀴즈, 명사 성별(el/la) 특훈, 악센트 받아쓰기와 발음을 지원합니다.',
+        iconType: 'espanol-capy'
       }
       // 새 앱을 추가할 때는 위 블록을 복사해 쉼표(,) 뒤에 붙여넣으세요!
     ];
@@ -329,6 +348,27 @@
             <path d="M23 52.5 H28 M25.5 50 V55" stroke="#fef3c7" stroke-width="1.9" stroke-linecap="round"/>
             <circle cx="38" cy="51.5" r="1.6" fill="#f97316"/>
             <circle cx="41.5" cy="53.5" r="1.6" fill="#22c55e"/>
+          </svg>`;
+      }
+      if (type === 'espanol-capy') {
+        return `
+          <svg viewBox="0 0 64 64" class="w-full h-full" xmlns="http://www.w3.org/2000/svg">
+            <rect width="64" height="64" fill="#fef3c7"/>
+            <ellipse cx="16" cy="24" rx="5" ry="6" fill="#9a5b32" stroke="#4a2c18" stroke-width="2.3"/>
+            <ellipse cx="48" cy="24" rx="5" ry="6" fill="#9a5b32" stroke="#4a2c18" stroke-width="2.3"/>
+            <rect x="11" y="21" width="42" height="30" rx="14" fill="#d39660" stroke="#4a2c18" stroke-width="2.4"/>
+            <ellipse cx="32" cy="18" rx="17" ry="5.2" fill="#dc2626" stroke="#4a2c18" stroke-width="2.1"/>
+            <circle cx="32" cy="11" r="5.6" fill="#f97316" stroke="#4a2c18" stroke-width="2"/>
+            <path d="M32 5.5 C34 3, 38 3.8, 37 6.5 C35 7.5, 33 6.8, 32 5.5 Z" fill="#22c55e" stroke="#4a2c18" stroke-width="1.4"/>
+            <ellipse cx="22" cy="34" rx="2.3" ry="2.7" fill="#3b2110"/>
+            <ellipse cx="42" cy="34" rx="2.3" ry="2.7" fill="#3b2110"/>
+            <ellipse cx="17" cy="39" rx="3" ry="1.8" fill="#f4978e" opacity="0.8"/>
+            <ellipse cx="47" cy="39" rx="3" ry="1.8" fill="#f4978e" opacity="0.8"/>
+            <ellipse cx="32" cy="39" rx="6" ry="4" fill="#9a5b32"/>
+            <rect x="17" y="46" width="30" height="14" rx="3.5" fill="#ffffff" stroke="#4a2c18" stroke-width="2.1"/>
+            <line x1="32" y1="46" x2="32" y2="60" stroke="#4a2c18" stroke-width="1.8"/>
+            <text x="24.5" y="56" font-size="8.5" font-weight="800" fill="#dc2626" text-anchor="middle" font-family="sans-serif">Ñ</text>
+            <text x="39.5" y="56" font-size="7.5" font-weight="800" fill="#047857" text-anchor="middle" font-family="sans-serif">ES</text>
           </svg>`;
       }
       return `
